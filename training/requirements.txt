@@ -1,0 +1,11 @@
+# CPU build is enough (about 45 min for all three models on a 6-core CPU).
+# Install with:  pip install -r training/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.9
+torchvision>=0.24
+onnx>=1.17
+onnxruntime>=1.20
+scikit-learn>=1.5
+numpy>=2.0
+pillow>=11
+matplotlib>=3.9
+kagglehub>=0.3

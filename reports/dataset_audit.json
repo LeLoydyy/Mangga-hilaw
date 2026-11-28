@@ -1,0 +1,222 @@
+[
+  {
+    "task": "leaf",
+    "title": "Mango leaf disease",
+    "kaggle": "https://www.kaggle.com/datasets/aryashah2k/mango-leaf-disease-dataset",
+    "license": "CC BY-NC 4.0",
+    "citation": "Ali, S.; Ibrahim, M.; Ahmed, S. I.; Nadim, M.; Rahman, M. M.; Shejunti, M. M.; Jabid, T. (2022). MangoLeafBD Dataset. Mendeley Data, V1. doi:10.17632/hxsnvwty3r.1",
+    "classes": [
+      "Anthracnose",
+      "Bacterial Canker",
+      "Cutting Weevil",
+      "Die Back",
+      "Gall Midge",
+      "Healthy",
+      "Powdery Mildew",
+      "Sooty Mould"
+    ],
+    "counts": {
+      "Anthracnose": 500,
+      "Bacterial Canker": 500,
+      "Cutting Weevil": 500,
+      "Die Back": 500,
+      "Gall Midge": 500,
+      "Healthy": 500,
+      "Powdery Mildew": 500,
+      "Sooty Mould": 500
+    },
+    "total_images": 4000,
+    "unique_source_photos": 3699,
+    "augmented_copies": 301,
+    "image_sizes_top5": {
+      "320x240": 1668,
+      "240x240": 1187,
+      "240x320": 1018,
+      "320x220": 5,
+      "320x228": 4
+    },
+    "corrupt_files": [],
+    "exact_duplicate_sets": 21,
+    "exact_duplicate_cross_class": 0,
+    "near_duplicate_pairs": 286,
+    "near_duplicate_cross_class": [],
+    "near_duplicate_cross_class_count": 0,
+    "capture": {
+      "Anthracnose": {
+        "sessions": 31,
+        "days": 2,
+        "largest_session": 81
+      },
+      "Bacterial Canker": {
+        "sessions": 6,
+        "days": 1,
+        "largest_session": 268
+      },
+      "Cutting Weevil": {
+        "sessions": 7,
+        "days": 1,
+        "largest_session": 426
+      },
+      "Die Back": {
+        "sessions": 18,
+        "days": 3,
+        "largest_session": 192
+      },
+      "Gall Midge": {
+        "sessions": 7,
+        "days": 1,
+        "largest_session": 147
+      },
+      "Healthy": {
+        "sessions": 5,
+        "days": 1,
+        "largest_session": 227
+      },
+      "Powdery Mildew": {
+        "sessions": 15,
+        "days": 2,
+        "largest_session": 178
+      },
+      "Sooty Mould": {
+        "sessions": 20,
+        "days": 3,
+        "largest_session": 123
+      }
+    }
+  },
+  {
+    "task": "fruit_grade",
+    "title": "Mango fruit quality grade",
+    "kaggle": "https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification",
+    "license": "CC BY 4.0",
+    "citation": "Rizwan Iqbal, H. M.; Hakim, A. (2021). Mango Variety and Grading Dataset. Mendeley Data, V1. doi:10.17632/5mc3s86982.1",
+    "classes": [
+      "Class_I",
+      "Class_II",
+      "Extra_Class"
+    ],
+    "counts": {
+      "Class_I": 200,
+      "Class_II": 200,
+      "Extra_Class": 200
+    },
+    "total_images": 600,
+    "unique_source_photos": 600,
+    "augmented_copies": 0,
+    "image_sizes_top5": {
+      "718x430": 42,
+      "833x506": 30,
+      "752x424": 23,
+      "746x429": 16,
+      "614x414": 10
+    },
+    "corrupt_files": [],
+    "exact_duplicate_sets": 0,
+    "exact_duplicate_cross_class": 0,
+    "near_duplicate_pairs": 0,
+    "near_duplicate_cross_class": [],
+    "near_duplicate_cross_class_count": 0,
+    "capture": {
+      "Class_I": {
+        "sessions": 4,
+        "days": 1,
+        "largest_session": 167
+      },
+      "Class_II": {
+        "sessions": 2,
+        "days": 1,
+        "largest_session": 184
+      },
+      "Extra_Class": {
+        "sessions": 7,
+        "days": 1,
+        "largest_session": 115
+      }
+    }
+  },
+  {
+    "task": "fruit_variety",
+    "title": "Mango fruit variety",
+    "kaggle": "https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification",
+    "license": "CC BY 4.0",
+    "citation": "Rizwan Iqbal, H. M.; Hakim, A. (2021). Mango Variety and Grading Dataset. Mendeley Data, V1. doi:10.17632/5mc3s86982.1",
+    "classes": [
+      "Anwar Ratool",
+      "Chaunsa (Black)",
+      "Chaunsa (Summer Bahisht)",
+      "Chaunsa (White)",
+      "Dosehri",
+      "Fajri",
+      "Langra",
+      "Sindhri"
+    ],
+    "counts": {
+      "Anwar Ratool": 200,
+      "Chaunsa (Black)": 200,
+      "Chaunsa (Summer Bahisht)": 200,
+      "Chaunsa (White)": 200,
+      "Dosehri": 200,
+      "Fajri": 200,
+      "Langra": 200,
+      "Sindhri": 200
+    },
+    "total_images": 1600,
+    "unique_source_photos": 1600,
+    "augmented_copies": 0,
+    "image_sizes_top5": {
+      "821x578": 199,
+      "659x529": 89,
+      "771x538": 76,
+      "892x641": 69,
+      "528x652": 62
+    },
+    "corrupt_files": [],
+    "exact_duplicate_sets": 0,
+    "exact_duplicate_cross_class": 0,
+    "near_duplicate_pairs": 6,
+    "near_duplicate_cross_class": [],
+    "near_duplicate_cross_class_count": 0,
+    "capture": {
+      "Anwar Ratool": {
+        "sessions": 1,
+        "days": 1,
+        "largest_session": 200
+      },
+      "Chaunsa (Black)": {
+        "sessions": 1,
+        "days": 1,
+        "largest_session": 200
+      },
+      "Chaunsa (Summer Bahisht)": {
+        "sessions": 2,
+        "days": 1,
+        "largest_session": 131
+      },
+      "Chaunsa (White)": {
+        "sessions": 3,
+        "days": 1,
+        "largest_session": 116
+      },
+      "Dosehri": {
+        "sessions": 1,
+        "days": 1,
+        "largest_session": 200
+      },
+      "Fajri": {
+        "sessions": 2,
+        "days": 1,
+        "largest_session": 128
+      },
+      "Langra": {
+        "sessions": 2,
+        "days": 1,
+        "largest_session": 182
+      },
+      "Sindhri": {
+        "sessions": 1,
+        "days": 1,
+        "largest_session": 200
+      }
+    }
+  }
+]

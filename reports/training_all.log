@@ -1,0 +1,97 @@
+﻿
+fruit_grade: 600 images, 3 classes
+{'train': 420, 'val': 90, 'test': 90} (600 groups)
+Loaded images in 3s
+[head 1/4] loss 0.840  train 0.638  val 0.911  (13s)
+[head 2/4] loss 0.625  train 0.833  val 0.856  (12s)
+[head 3/4] loss 0.597  train 0.829  val 0.878  (13s)
+[head 4/4] loss 0.574  train 0.869  val 0.867  (10s)
+[fine-tune 1/8] loss 0.998  train 0.590  val 0.567  (27s)
+[fine-tune 2/8] loss 0.727  train 0.757  val 0.833  (28s)
+[fine-tune 3/8] loss 0.617  train 0.814  val 0.878  (31s)
+[fine-tune 4/8] loss 0.565  train 0.862  val 0.911  (28s)
+[fine-tune 5/8] loss 0.543  train 0.876  val 0.889  (28s)
+[fine-tune 6/8] loss 0.483  train 0.914  val 0.911  (28s)
+[fine-tune 7/8] loss 0.462  train 0.921  val 0.900  (28s)
+[fine-tune 8/8] loss 0.439  train 0.926  val 0.900  (31s)
+              precision    recall  f1-score   support
+
+     Class_I       0.78      0.83      0.81        30
+    Class_II       0.88      0.93      0.90        30
+ Extra_Class       0.96      0.83      0.89        30
+
+    accuracy                           0.87        90
+   macro avg       0.87      0.87      0.87        90
+weighted avg       0.87      0.87      0.87        90
+
+Test accuracy 0.8667 | macro-F1 0.8675 | model 16.8 MB -> E:\MangaHilaw\web\models\fruit_grade
+
+
+
+fruit_variety: 1600 images, 8 classes
+{'train': 1120, 'val': 240, 'test': 240} (1594 groups)
+Loaded images in 8s
+[head 1/4] loss 1.350  train 0.615  val 0.775  (29s)
+[head 2/4] loss 0.848  train 0.879  val 0.883  (30s)
+[head 3/4] loss 0.769  train 0.914  val 0.854  (30s)
+[head 4/4] loss 0.732  train 0.925  val 0.908  (30s)
+[fine-tune 1/8] loss 1.015  train 0.812  val 0.958  (80s)
+[fine-tune 2/8] loss 0.693  train 0.938  val 0.954  (86s)
+[fine-tune 3/8] loss 0.582  train 0.984  val 0.992  (89s)
+[fine-tune 4/8] loss 0.547  train 0.994  val 0.988  (86s)
+[fine-tune 5/8] loss 0.533  train 0.991  val 1.000  (88s)
+[fine-tune 6/8] loss 0.525  train 0.996  val 1.000  (86s)
+[fine-tune 7/8] loss 0.517  train 0.995  val 1.000  (88s)
+[fine-tune 8/8] loss 0.515  train 0.995  val 1.000  (84s)
+                          precision    recall  f1-score   support
+
+            Anwar Ratool       1.00      1.00      1.00        30
+         Chaunsa (Black)       1.00      0.97      0.98        30
+Chaunsa (Summer Bahisht)       1.00      1.00      1.00        30
+         Chaunsa (White)       0.97      0.97      0.97        30
+                 Dosehri       1.00      1.00      1.00        30
+                   Fajri       0.97      1.00      0.98        30
+                  Langra       1.00      1.00      1.00        30
+                 Sindhri       1.00      1.00      1.00        30
+
+                accuracy                           0.99       240
+               macro avg       0.99      0.99      0.99       240
+            weighted avg       0.99      0.99      0.99       240
+
+Test accuracy 0.9917 | macro-F1 0.9917 | model 16.8 MB -> E:\MangaHilaw\web\models\fruit_variety
+
+
+
+leaf: 4000 images, 8 classes
+{'train': 2800, 'val': 601, 'test': 599} (3688 groups)
+Loaded images in 6s
+[head 1/4] loss 0.701  train 0.937  val 0.992  (88s)
+[head 2/4] loss 0.537  train 0.992  val 0.997  (85s)
+[head 3/4] loss 0.519  train 0.996  val 0.998  (86s)
+[head 4/4] loss 0.513  train 0.999  val 0.998  (84s)
+[fine-tune 1/8] loss 0.531  train 0.992  val 0.998  (212s)
+[fine-tune 2/8] loss 0.485  train 1.000  val 1.000  (209s)
+[fine-tune 3/8] loss 0.479  train 1.000  val 1.000  (212s)
+[fine-tune 4/8] loss 0.475  train 1.000  val 1.000  (212s)
+[fine-tune 5/8] loss 0.473  train 1.000  val 1.000  (192s)
+[fine-tune 6/8] loss 0.472  train 1.000  val 1.000  (185s)
+[fine-tune 7/8] loss 0.471  train 1.000  val 1.000  (184s)
+[fine-tune 8/8] loss 0.471  train 1.000  val 1.000  (185s)
+                  precision    recall  f1-score   support
+
+     Anthracnose       1.00      1.00      1.00        75
+Bacterial Canker       1.00      1.00      1.00        75
+  Cutting Weevil       1.00      1.00      1.00        74
+        Die Back       1.00      1.00      1.00        75
+      Gall Midge       1.00      1.00      1.00        75
+         Healthy       1.00      1.00      1.00        75
+  Powdery Mildew       1.00      1.00      1.00        75
+     Sooty Mould       1.00      1.00      1.00        75
+
+        accuracy                           1.00       599
+       macro avg       1.00      1.00      1.00       599
+    weighted avg       1.00      1.00      1.00       599
+
+Test accuracy 1.0000 | macro-F1 1.0000 | model 16.8 MB -> E:\MangaHilaw\web\models\leaf
+
+

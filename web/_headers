@@ -1,0 +1,10 @@
+# Read by Netlify and Cloudflare Pages (not served to visitors).
+# Cross-origin isolation lets ONNX Runtime run the AI on several CPU threads (faster scans),
+# the same headers serve.py sends locally.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# Always check for a new service worker so updates reach installed phones.
+/sw.js
+  Cache-Control: no-cache
