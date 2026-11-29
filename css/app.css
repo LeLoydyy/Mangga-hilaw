@@ -593,3 +593,18 @@ html.lite .glass-dark, html.lite .header-glass, html.lite .tabbar, html.lite .se
   .app-bg { display: none; }
   .badge, .tab-fab span, .segmented a[aria-current="page"] { border: 1px solid CanvasText; }
 }
+
+/* GateNotice: "this doesn't look like a mango", a centered panel over the whole screen */
+.gate-notice {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto;
+  display: grid; place-content: center; justify-items: center; gap: 8px;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  text-align: center; color: var(--c-light);
+  background: rgb(7 9 6 / .86);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.gate-notice > .ico { width: 40px; height: 40px; color: var(--c-mango); }
+.gate-notice h2 { font-size: var(--fs-section); margin: 0; }
+.gate-notice p { margin: 0 0 6px; font-size: var(--fs-small); color: var(--c-light-2); max-width: 30ch; }
+.gate-actions { display: grid; gap: 8px; width: min(100%, 18rem); }
+.gate-actions .btn { width: 100%; }
