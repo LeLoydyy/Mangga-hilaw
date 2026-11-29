@@ -33,9 +33,9 @@ from onnx import TensorProto, helper, numpy_helper
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import REPORTS, ROOT, WEB_MODELS  # noqa: E402
+from common import REPORTS, ROOT, WEB_MODELS, class_of  # noqa: E402
 
-TASK_NAMES = ("leaf", "fruit_grade", "fruit_variety")
+TASK_NAMES = ("leaf", "fruit_grade", "fruit_variety", "ripeness")
 CAM = "cam"
 
 
@@ -188,7 +188,7 @@ def cmd_report(task: str, per_class: int) -> None:
     if CAM not in [o.name for o in session.get_outputs()]:
         raise SystemExit("Model has no heatmap output yet. Run: python training/heatmap.py add")
     test = json.loads((REPORTS / task / "split.json").read_text(encoding="utf-8"))["test"]
-    by_class = {c: [p for p in test if Path(p).parent.name == c][:per_class] for c in labels}
+    by_class = {c: [p for p in test if class_of(task, Path(p)) == c][:per_class] for c in labels}
 
     fig, axes = plt.subplots(len(labels), per_class * 2, figsize=(per_class * 2 * 1.7, len(labels) * 1.95))
     for r, c in enumerate(labels):

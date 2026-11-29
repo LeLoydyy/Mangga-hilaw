@@ -3,10 +3,12 @@
 Writes reports/dataset_audit.md (for the instructor) and web/data/datasets.json
 (shown on the app's Datasets page).
 
-    python training/audit_datasets.py
+    python training/audit_datasets.py                  # all datasets
+    python training/audit_datasets.py --task ripeness  # one dataset, others kept from the last report
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import datetime
 import hashlib
@@ -89,7 +91,8 @@ def audit(task: str) -> dict:
     return {
         "task": task,
         "title": TASKS[task]["title"],
-        "kaggle": f"https://www.kaggle.com/datasets/{TASKS[task]['kaggle']}",
+        "kaggle": f"https://www.kaggle.com/datasets/{TASKS[task]['kaggle']}" if TASKS[task]["kaggle"] else None,
+        "source": TASKS[task].get("source"),
         "license": TASKS[task]["license"],
         "citation": TASKS[task]["citation"],
         "classes": classes,
@@ -116,7 +119,7 @@ def to_markdown(reports: list[dict]) -> str:
              f"{HASH_SIDE * HASH_SIDE}-bit dHash with distance <= {NEAR_DUP_BITS}.", ""]
     for r in reports:
         lines += [f"## {r['title']} (`{r['task']}`)", "",
-                  f"- Source: {r['kaggle']}  ", f"- License: {r['license']}  ",
+                  f"- Source: {r['kaggle'] or r.get('source')}  ", f"- License: {r['license']}  ",
                   f"- Citation: {r['citation']}", "",
                   f"| Class | Images | Shooting sessions (gap <= {SESSION_GAP_S}s) | Capture days |",
                   "|---|---:|---:|---:|"]
@@ -138,8 +141,19 @@ def to_markdown(reports: list[dict]) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", choices=list(TASKS), help="audit only this dataset")
+    args = ap.parse_args()
+    previous = REPORTS / "dataset_audit.json"
+    kept = {}
+    if args.task and previous.exists():
+        kept = {r["task"]: r for r in json.loads(previous.read_text(encoding="utf-8"))}
     reports = []
     for task in TASKS:
+        if args.task and task != args.task:
+            if task in kept:
+                reports.append(kept[task])
+            continue
         print(f"Auditing {task} ...")
         reports.append(audit(task))
     REPORTS.mkdir(exist_ok=True)

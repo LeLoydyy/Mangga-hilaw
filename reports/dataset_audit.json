@@ -218,5 +218,59 @@
         "largest_session": 200
       }
     }
+  },
+  {
+    "task": "ripeness",
+    "title": "Mango fruit ripeness",
+    "kaggle": null,
+    "source": "Mango Fruits/ folder in this repository (Roboflow export)",
+    "license": "Unknown (original source not recorded)",
+    "citation": "Roboflow export bundled in this repository under Mango Fruits/. The original dataset and its license are not recorded; find and cite them before publishing.",
+    "classes": [
+      "Unripe",
+      "Early_ripe",
+      "Partly_ripe",
+      "Ripe"
+    ],
+    "counts": {
+      "Unripe": 206,
+      "Early_ripe": 520,
+      "Partly_ripe": 158,
+      "Ripe": 502
+    },
+    "total_images": 1386,
+    "unique_source_photos": 768,
+    "augmented_copies": 618,
+    "image_sizes_top5": {
+      "640x640": 1386
+    },
+    "corrupt_files": [],
+    "exact_duplicate_sets": 302,
+    "exact_duplicate_cross_class": 0,
+    "near_duplicate_pairs": 787,
+    "near_duplicate_cross_class": [],
+    "near_duplicate_cross_class_count": 0,
+    "capture": {
+      "Unripe": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Early_ripe": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Partly_ripe": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Ripe": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      }
+    }
   }
 ]

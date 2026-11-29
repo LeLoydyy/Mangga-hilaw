@@ -45,8 +45,29 @@ TASKS = {
             "Mendeley Data, V1. doi:10.17632/5mc3s86982.1"
         ),
     },
+    "ripeness": {
+        "title": "Mango fruit ripeness",
+        "kaggle": None,
+        "source": "Mango Fruits/ folder in this repository (Roboflow export)",
+        "dir": ROOT / "Mango Fruits",
+        "license": "Unknown (original source not recorded)",
+        "citation": (
+            "Roboflow export bundled in this repository under Mango Fruits/. The original dataset "
+            "and its license are not recorded; find and cite them before publishing."
+        ),
+        # Labels come from the file name, not the folder: see list_ripeness().
+        "classes": ["Unripe", "Early_ripe", "Partly_ripe", "Ripe"],
+    },
 }
 
+# Ripeness stage encoded in the original file names of the clean single-mango photo set
+# (one mango on white paper). The Mango Fruits/ folders mix these stages together and also
+# contain collages, oranges, apples and bananas, so the folder names are not used as labels.
+_STAGE = re.compile(r"^(unripe|ER|PR|ripe)(\d+)$")
+_STAGE_CLASS = {"unripe": "Unripe", "ER": "Early_ripe", "PR": "Partly_ripe", "ripe": "Ripe"}
+
+# Roboflow export suffix: "ER100_jpg.rf.<hash>" is a copy of the original photo "ER100".
+_ROBOFLOW = re.compile(r"_(jpe?g|png|webp)\.rf\.[0-9a-f]+$", re.IGNORECASE)
 _SUFFIXES = re.compile(r"(\s*\(Custom\)|\s*-\s*Copy|\s*\(\d+\))", re.IGNORECASE)
 
 
@@ -56,11 +77,35 @@ def source_key(path: Path) -> str:
     MangoLeafBD stores zoomed/rotated copies under the original camera filename plus
     suffixes such as " (Custom) (Custom)" or " - Copy - Copy". Stripping those suffixes
     recovers the original shot, so the split can keep every copy on the same side.
+    Roboflow exports add "_jpg.rf.<hash>" to the original name; that is stripped too.
     """
-    return _SUFFIXES.sub("", path.stem).strip().lower()
+    return _SUFFIXES.sub("", _ROBOFLOW.sub("", path.stem)).strip().lower()
+
+
+def ripeness_class(path: Path) -> str | None:
+    """Ripeness class from the original file name, or None if the photo is not in the clean set."""
+    m = _STAGE.match(_ROBOFLOW.sub("", path.stem))
+    return _STAGE_CLASS[m.group(1)] if m else None
+
+
+def class_of(task: str, path: Path) -> str:
+    """True class of a dataset image (its folder name, except for ripeness)."""
+    return ripeness_class(path) if task == "ripeness" else path.parent.name
+
+
+def list_ripeness() -> tuple[list[str], list[tuple[Path, int]]]:
+    root = TASKS["ripeness"]["dir"]
+    if not root.exists():
+        raise SystemExit(f"Dataset not found at {root}.")
+    classes = TASKS["ripeness"]["classes"]
+    items = [(p, classes.index(c)) for p in sorted(root.rglob("*"))
+             if p.suffix.lower() in IMG_EXT and (c := ripeness_class(p))]
+    return classes, items
 
 
 def list_images(task: str) -> tuple[list[str], list[tuple[Path, int]]]:
+    if task == "ripeness":
+        return list_ripeness()
     root = TASKS[task]["dir"]
     if not root.exists():
         raise SystemExit(f"Dataset not found at {root}. Run: python training/download_datasets.py")

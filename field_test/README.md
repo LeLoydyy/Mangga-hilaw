@@ -29,7 +29,15 @@ field_test/leaf/Gall Midge/
 field_test/leaf/Healthy/
 field_test/leaf/Powdery Mildew/
 field_test/leaf/Sooty Mould/
+
+field_test/ripeness/Unripe/        (hilaw: deep green)
+field_test/ripeness/Early_ripe/    (manibalang: green, first yellow tint)
+field_test/ripeness/Partly_ripe/   (halos hinog: yellow-green, softening)
+field_test/ripeness/Ripe/          (hinog: mostly yellow, soft)
 ```
+
+For ripeness the grower's own judgement (colour, softness, smell) is enough; an agriculturist
+is not needed. Photograph the varieties sold locally, such as Carabao and Pico.
 
 Folder names must stay exactly as they are. Empty folders are fine. Any image format a phone
 makes (JPG, PNG) works; file names do not matter.
