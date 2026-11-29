@@ -1,0 +1,967 @@
+{
+ "console_errors": [],
+ "pages": {
+  "home@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 514,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "scan@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 440,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 520,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 520,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "history@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 520,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "datasets@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 562,
+   "navTop": 614,
+   "hiddenUnderNav": false
+  },
+  "about@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 514,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "result/1@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 526,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "result/4@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 526,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 526,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@320": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 526,
+   "navTop": 566,
+   "hiddenUnderNav": false
+  },
+  "home@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 610,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "scan@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 403,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 616,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 616,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "history@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 616,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "datasets@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 610,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "about@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 610,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "result/1@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 622,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "result/4@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 622,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 622,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@360": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 622,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "home@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 537,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "scan@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 403,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 543,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 543,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "history@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 543,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "datasets@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 537,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "about@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 537,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "result/1@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 549,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "result/4@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 549,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 549,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@375": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 549,
+   "navTop": 589,
+   "hiddenUnderNav": false
+  },
+  "home@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 714,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "scan@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 403,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 720,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 720,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "history@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 720,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "datasets@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 714,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "about@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 714,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "result/1@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 726,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "result/4@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 726,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 726,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@390": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 726,
+   "navTop": 766,
+   "hiddenUnderNav": false
+  },
+  "home@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 722,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "scan@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 403,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 728,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 728,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "history@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 728,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "datasets@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 722,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "about@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 722,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "result/1@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 734,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "result/4@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 734,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 734,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@393": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 734,
+   "navTop": 774,
+   "hiddenUnderNav": false
+  },
+  "home@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 785,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "scan@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 403,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 791,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 791,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "history@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 791,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "datasets@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 785,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "about@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 785,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "result/1@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 797,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "result/4@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 797,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 797,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@412": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 797,
+   "navTop": 837,
+   "hiddenUnderNav": false
+  },
+  "home@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 802,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "scan@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 404,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 808,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 808,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "history@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 808,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "datasets@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 802,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "about@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 802,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "result/1@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 814,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "result/4@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 814,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 814,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@430": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 814,
+   "navTop": 854,
+   "hiddenUnderNav": false
+  },
+  "home@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 830,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "scan@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 380,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 836,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 836,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "history@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 836,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "datasets@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 830,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "about@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 830,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "result/1@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 842,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "result/4@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 842,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 842,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@480": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 842,
+   "navTop": 882,
+   "hiddenUnderNav": false
+  },
+  "home@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 894,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "scan@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 378,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 900,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "scan/fruit@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 900,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "history@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 894,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "datasets@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 894,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "about@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 894,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "result/1@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 906,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "result/4@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 906,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "recommend/1@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 906,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "recommend/4@768": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 906,
+   "navTop": 946,
+   "hiddenUnderNav": false
+  },
+  "home@landscape": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 272,
+   "navTop": 324,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@landscape": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 279,
+   "navTop": 324,
+   "hiddenUnderNav": false
+  },
+  "result/1@landscape": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 284,
+   "navTop": 324,
+   "hiddenUnderNav": false
+  },
+  "home@360-text150": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 610,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "scan/leaf@360-text150": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 614,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "history@360-text150": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 613,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  },
+  "result/1@360-text150": {
+   "hscroll": false,
+   "overflowing": [],
+   "smallTargets": [],
+   "lastBottom": 622,
+   "navTop": 662,
+   "hiddenUnderNav": false
+  }
+ },
+ "scans": [
+  {
+   "mode": "leaf",
+   "file": "20211008_124249 (Custom).jpg",
+   "result": "Anthracnose",
+   "confidence": "96.5%",
+   "id": "1",
+   "seconds": 1.3,
+   "harvest": null,
+   "recommendation_sections": [
+    "Preventive measures",
+    "Tips and suggested actions",
+    "Sources"
+   ]
+  },
+  {
+   "mode": "leaf",
+   "file": "20211231_123105 (Custom).jpg",
+   "result": "Healthy leaf",
+   "confidence": "91.2%",
+   "id": "2",
+   "seconds": 0.1,
+   "harvest": null,
+   "recommendation_sections": [
+    "Maintenance tips",
+    "Preventive measures",
+    "Sources"
+   ]
+  },
+  {
+   "mode": "leaf",
+   "file": "IMG_20211106_161058 (Custom).jpg",
+   "result": "Gall midge (cecid fly) damage",
+   "confidence": "91.8%",
+   "id": "3",
+   "seconds": 0.1,
+   "harvest": null,
+   "recommendation_sections": [
+    "Preventive measures",
+    "Tips and suggested actions",
+    "Sources"
+   ]
+  },
+  {
+   "mode": "fruit",
+   "file": "unripe1_jpg.rf.0b20f6798d5615c16a0446c06e4ebef4.jpg",
+   "result": "Healthy fruit",
+   "confidence": "90.9%",
+   "id": "4",
+   "seconds": 0.3,
+   "harvest": "Ready for harvest",
+   "recommendation_sections": [
+    "Maintenance tips",
+    "Preventive measures",
+    "Harvest",
+    "Sources"
+   ]
+  },
+  {
+   "mode": "fruit",
+   "file": "An8.jpg",
+   "result": "Anthracnose",
+   "confidence": "94.3%",
+   "id": "5",
+   "seconds": 0.1,
+   "harvest": "Harvest now",
+   "recommendation_sections": [
+    "Preventive measures",
+    "Tips and suggested actions",
+    "Harvest",
+    "Sources"
+   ]
+  },
+  {
+   "mode": "fruit",
+   "file": "Se41.jpg",
+   "result": "Stem-end rot",
+   "confidence": "91.6%",
+   "id": "6",
+   "seconds": 0.3,
+   "harvest": "Harvest now",
+   "recommendation_sections": [
+    "Preventive measures",
+    "Tips and suggested actions",
+    "Harvest",
+    "Sources"
+   ]
+  }
+ ],
+ "gate": [
+  {
+   "mode": "leaf",
+   "file": "image_0001.jpg",
+   "notice": "This doesn't look like a mango leaf",
+   "buttons": [
+    "Retake",
+    "Analyze as leaf anyway"
+   ]
+  },
+  {
+   "mode": "fruit",
+   "file": "20211008_124249 (Custom).jpg",
+   "notice": "This looks like a mango leaf",
+   "buttons": [
+    "Analyze as leaf",
+    "Retake",
+    "Analyze as fruit anyway"
+   ],
+   "after_switch": "Anthracnose"
+  }
+ ],
+ "rescan": "scan/leaf",
+ "shutter_capture": "Not sure",
+ "camera_denied_message": "Camera permission was denied. Allow camera access in your browser settings, or use Gallery."
+}
