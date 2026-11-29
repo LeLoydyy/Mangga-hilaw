@@ -220,6 +220,67 @@
     }
   },
   {
+    "task": "fruit_disease",
+    "title": "Mango fruit disease",
+    "kaggle": null,
+    "source": "https://data.mendeley.com/datasets/b4nrw5hyyc/1 (MangoDHDS)",
+    "license": "CC BY 4.0",
+    "citation": "Barhate, P.; Barhate, B.; Joshi, M. (2025). MangoDHDS: A Dataset of Diseased and Healthy Mangoes of 1.5 K Images. Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1",
+    "classes": [
+      "Anthracnose",
+      "Bacterial Canker",
+      "Healthy",
+      "Scab",
+      "Stem End Rot"
+    ],
+    "counts": {
+      "Anthracnose": 300,
+      "Bacterial Canker": 300,
+      "Healthy": 300,
+      "Scab": 300,
+      "Stem End Rot": 300
+    },
+    "total_images": 1500,
+    "unique_source_photos": 1500,
+    "augmented_copies": 0,
+    "image_sizes_top5": {
+      "256x256": 1500
+    },
+    "corrupt_files": [],
+    "exact_duplicate_sets": 100,
+    "exact_duplicate_cross_class": 0,
+    "near_duplicate_pairs": 162,
+    "near_duplicate_cross_class": [],
+    "near_duplicate_cross_class_count": 0,
+    "capture": {
+      "Anthracnose": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Bacterial Canker": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Healthy": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Scab": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      },
+      "Stem End Rot": {
+        "sessions": null,
+        "days": null,
+        "largest_session": null
+      }
+    }
+  },
+  {
     "task": "ripeness",
     "title": "Mango fruit ripeness",
     "kaggle": null,

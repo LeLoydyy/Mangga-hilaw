@@ -1,0 +1,109 @@
+{
+  "task": "fruit_disease",
+  "title": "Mango fruit disease",
+  "trained_at": "2026-11-29T15:04:14+00:00",
+  "architecture": "MobileNetV3-Large (ImageNet pretrained, fine-tuned)",
+  "input_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "seed": 42,
+  "split": {
+    "train": 1052,
+    "val": 223,
+    "test": 225
+  },
+  "split_method": "stratified by class, grouped by source photo + near-duplicates (70/15/15)",
+  "epochs": {
+    "head": 4,
+    "fine_tune": 8
+  },
+  "train_minutes": 8.6,
+  "best_val_accuracy": 0.9148,
+  "test_accuracy": 0.9333,
+  "test_macro_f1": 0.9319,
+  "per_class": {
+    "Anthracnose": {
+      "precision": 0.9574,
+      "recall": 1.0,
+      "f1-score": 0.9783,
+      "support": 45.0
+    },
+    "Bacterial Canker": {
+      "precision": 0.9189,
+      "recall": 0.7556,
+      "f1-score": 0.8293,
+      "support": 45.0
+    },
+    "Healthy": {
+      "precision": 0.9783,
+      "recall": 1.0,
+      "f1-score": 0.989,
+      "support": 45.0
+    },
+    "Scab": {
+      "precision": 0.82,
+      "recall": 0.9111,
+      "f1-score": 0.8632,
+      "support": 45.0
+    },
+    "Stem End Rot": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 45.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      45,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      34,
+      0,
+      9,
+      0
+    ],
+    [
+      0,
+      0,
+      45,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      1,
+      41,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      45
+    ]
+  ],
+  "onnx_max_abs_diff": 2.086162567138672e-07,
+  "classes": [
+    "Anthracnose",
+    "Bacterial Canker",
+    "Healthy",
+    "Scab",
+    "Stem End Rot"
+  ]
+}
