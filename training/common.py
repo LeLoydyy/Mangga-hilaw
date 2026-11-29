@@ -45,6 +45,18 @@ TASKS = {
             "Mendeley Data, V1. doi:10.17632/5mc3s86982.1"
         ),
     },
+    "fruit_disease": {
+        "title": "Mango fruit disease",
+        "kaggle": None,
+        "source": "https://data.mendeley.com/datasets/b4nrw5hyyc/1 (MangoDHDS)",
+        "dir": ROOT / "Mango Fruit Disease",
+        "download": "python training/download_fruit_disease.py",
+        "license": "CC BY 4.0",
+        "citation": (
+            "Barhate, P.; Barhate, B.; Joshi, M. (2025). MangoDHDS: A Dataset of Diseased and Healthy "
+            "Mangoes of 1.5 K Images. Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1"
+        ),
+    },
     "ripeness": {
         "title": "Mango fruit ripeness",
         "kaggle": None,
@@ -108,7 +120,8 @@ def list_images(task: str) -> tuple[list[str], list[tuple[Path, int]]]:
         return list_ripeness()
     root = TASKS[task]["dir"]
     if not root.exists():
-        raise SystemExit(f"Dataset not found at {root}. Run: python training/download_datasets.py")
+        how = TASKS[task].get("download", "python training/download_datasets.py")
+        raise SystemExit(f"Dataset not found at {root}. Run: {how}")
     classes = sorted(d.name for d in root.iterdir() if d.is_dir())
     items = [
         (p, i)

@@ -128,6 +128,88 @@ export const LEAF = {
   },
 };
 
+// Fruit diseases. Keys match web/models/fruit_disease/labels.json (MangoDHDS class folders).
+export const FRUIT_DISEASE = {
+  Healthy: {
+    name: 'Healthy fruit',
+    status: 'healthy',
+    summary: 'No disease signs detected on the skin. The fruit looks clean, without dark spots, cracks, scabs or rot.',
+    symptoms: [],
+    actions: [
+      'Handle gently and avoid bruising during harvest and transport.',
+      'Store in a cool, shaded, well-ventilated place away from damaged fruit.',
+      'Keep checking stored fruit every day or two; rot can start after harvest.',
+    ],
+  },
+  Anthracnose: {
+    name: 'Anthracnose',
+    status: 'disease',
+    cause: 'Fungus (Colletotrichum gloeosporioides)',
+    summary: 'The most common disease of mango fruit. Infection often starts on the tree in wet weather and shows up as the fruit ripens.',
+    symptoms: [
+      'Round, dark brown to black spots on the skin that become sunken',
+      'Spots join into large black patches; streaks running down the fruit ("tear stain")',
+      'The flesh underneath softens and rots as the fruit ripens',
+    ],
+    actions: [
+      'Separate infected fruit from healthy fruit right away so the rot does not spread in storage.',
+      'Use lightly affected fruit quickly; discard fruit with soft, rotting flesh.',
+      'Postharvest hot-water treatment of the remaining fruit helps; ask your agriculturist for the right temperature and time.',
+      'On the tree: prune for airflow, remove infected twigs and fallen fruit, and protect flowers and young fruit with a registered fungicide as advised.',
+    ],
+  },
+  'Bacterial Canker': {
+    name: 'Bacterial canker (fruit)',
+    status: 'disease',
+    cause: 'Bacterium (Xanthomonas citri pv. mangiferaeindicae)',
+    summary: 'Also called bacterial black spot. A bacterial disease spread by rain splash, wind and wounds. Infected fruit cracks, oozes and often drops or rots early.',
+    symptoms: [
+      'Small water-soaked spots that turn raised, dark and corky',
+      'Star-shaped cracks in the skin, sometimes with gum oozing out',
+      'Spots often follow the path of water running down the fruit',
+    ],
+    actions: [
+      'Remove and destroy infected fruit; do not leave it under the tree.',
+      'Cut out infected twigs and disinfect pruning tools between cuts.',
+      'Avoid wounding the fruit; windbreaks reduce spread in windy, rainy weather.',
+      'Copper-based sprays are commonly recommended; confirm product and timing with your agricultural office.',
+    ],
+  },
+  Scab: {
+    name: 'Mango scab',
+    status: 'disease',
+    cause: 'Fungus (Elsinoë mangiferae)',
+    summary: 'Infects young fruit and leaves in humid weather. It is mostly a skin (cosmetic) problem, but badly scabbed fruit sells poorly.',
+    symptoms: [
+      'Grey to brown, rough, corky (scabby) spots on the skin',
+      'Spots may join and the skin can crack',
+      'Young fruit may be misshapen; the flesh is usually not affected',
+    ],
+    actions: [
+      'Sort scabbed fruit for local sale or processing; the flesh is normally fine to eat.',
+      'Prune to open the canopy and remove infected leaves and twigs.',
+      'Protect young fruit during humid periods with a registered fungicide as advised by your agriculturist.',
+    ],
+  },
+  'Stem End Rot': {
+    name: 'Stem-end rot',
+    status: 'disease',
+    cause: 'Fungi (mainly Lasiodiplodia theobromae; others possible)',
+    summary: 'A postharvest rot that starts where the fruit was attached to the stalk and spreads quickly once the fruit ripens.',
+    symptoms: [
+      'Dark brown to black, soft area starting around the stem end',
+      'The dark area spreads in a ring or downward over the fruit within days',
+      'Flesh underneath turns brown and watery',
+    ],
+    actions: [
+      'Discard rotting fruit and keep it away from healthy fruit.',
+      'Harvest with a short piece of stalk left on and avoid wounding the stem end.',
+      'Cool the fruit soon after harvest; hot-water treatment can help (ask your agriculturist for the right settings).',
+      'Prune dead twigs on the tree; the same fungus causes die back.',
+    ],
+  },
+};
+
 // Grades follow the Codex/UNECE mango standard classes used by the dataset's authors.
 export const GRADE = {
   Extra_Class: {

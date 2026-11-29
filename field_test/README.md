@@ -30,6 +30,10 @@ field_test/leaf/Healthy/
 field_test/leaf/Powdery Mildew/
 field_test/leaf/Sooty Mould/
 
+field_test/fruit_disease/Anthracnose/       field_test/fruit_disease/Scab/
+field_test/fruit_disease/Bacterial Canker/  field_test/fruit_disease/Stem End Rot/
+field_test/fruit_disease/Healthy/
+
 field_test/ripeness/Unripe/        (hilaw: deep green)
 field_test/ripeness/Early_ripe/    (manibalang: green, first yellow tint)
 field_test/ripeness/Partly_ripe/   (halos hinog: yellow-green, softening)

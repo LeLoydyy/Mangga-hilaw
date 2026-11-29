@@ -6,7 +6,7 @@ The AI models run **inside the phone's browser**, so the app works offline and p
 | Scan | What the app reports |
 |---|---|
 | **Leaf** | Healthy, or one of 7 problems: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould. Includes cause, symptoms and recommended actions. |
-| **Fruit** | Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Also the closest variety match. |
+| **Fruit** | Healthy, or one of 4 diseases: **Anthracnose**, **Bacterial Canker**, **Scab**, **Stem End Rot**, with cause, symptoms and recommended actions. Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Also the closest variety match. |
 
 Other features: live camera or gallery upload, confidence score with an "unsure, please retake" guard,
 on-device scan history with a monitoring summary, a **Datasets** page showing sources, class counts,
@@ -25,6 +25,7 @@ notches and gesture bars, and falls back to solid panels on low-end phones or wh
 | Leaf disease | [aryashah2k/mango-leaf-disease-dataset](https://www.kaggle.com/datasets/aryashah2k/mango-leaf-disease-dataset) (MangoLeafBD) | 8 (7 diseases/pests + Healthy), 500 each | 4,000 | CC BY-NC 4.0 |
 | Fruit grade | [saurabhshahane/mango-varieties-classification](https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification), `Grading_dataset/` | Extra_Class, Class_I, Class_II, 200 each | 600 | CC BY 4.0 |
 | Fruit variety | same dataset, `Classification_dataset/` | 8 Pakistani varieties, 200 each | 1,600 | CC BY 4.0 |
+| Fruit disease | [MangoDHDS](https://data.mendeley.com/datasets/b4nrw5hyyc/1) (Mendeley Data), in `Mango Fruit Disease/` | 5 (4 diseases + Healthy), 300 each | 1,500 | CC BY 4.0 |
 | Fruit ripeness | `Mango Fruits/` in this repository (Roboflow export) | 4 stages: Unripe 206, Early ripe 200, Partly ripe 158, Ripe 204 distinct photos | 1,386 files (768 distinct photos) | **Unknown: source not recorded** |
 
 **About the ripeness photos (`Mango Fruits/`):** the folder names are not reliable labels. The folders mix
@@ -34,10 +35,10 @@ mangoes on white paper is used, labelled by its original file names (`unripe…`
 "Partly ripe" are a reading of those codes. Find the original dataset and its license and add the citation
 before publishing.
 
-**Important note about the fruit dataset:** it does **not** contain fruit-disease labels. It has variety
+**Note about the fruit grade/variety dataset:** it does **not** contain fruit-disease labels. It has variety
 labels and quality-grade labels (Extra Class / Class I / Class II, which follow the Codex mango standard).
-Agrivision therefore reports fruit health as a **quality grade**, where Class II means visible defects such as
-dark patches, bruises or rot. It does not name a specific fruit disease.
+Its quality grade (Class II = visible defects such as dark patches, bruises or rot) is shown next to the
+fruit-disease result, which comes from the separate MangoDHDS model.
 
 ### Dataset audit
 
@@ -73,6 +74,7 @@ never saw during training or model selection.
 | Leaf disease (8 classes) | 599 | **100.0%** | 1.000 | 16.8 MB |
 | Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 16.8 MB |
 | Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 16.8 MB |
+| Fruit disease (5 classes) | 225 | **93.3%** | 0.932 | 16.8 MB |
 | Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 16.8 MB |
 
 In-browser inference takes about 60–100 ms per photo (measured in desktop Chrome).
@@ -88,7 +90,8 @@ No split of these datasets can remove that, because each class *is* essentially 
 
 The model may partly be learning "which session was this" (background, lighting) rather than the disease itself.
 The honest measure of real-world performance is a **field test** on photos the team takes itself (see below).
-Fruit grading (86.7%) is the hardest task: Class I vs Extra Class depends on small marks, and even
+Fruit disease: Bacterial Canker is the weakest class (76% recall); most misses are called Scab, which also shows brown
+spots on green fruit. Fruit grading (86.7%) is the hardest task: Class I vs Extra Class depends on small marks, and even
 human graders disagree on borderline fruit.
 
 ### Where the model looks (Grad-CAM heatmaps)
@@ -191,6 +194,8 @@ python training/train.py --task leaf
 python training/train.py --task fruit_grade
 python training/train.py --task fruit_variety
 python training/train.py --task ripeness       # uses Mango Fruits/ from this repository, no download
+python training/download_fruit_disease.py      # MangoDHDS from Mendeley Data (slow server; resumes if interrupted)
+python training/train.py --task fruit_disease
 ```
 
 A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run writes the model into
@@ -202,7 +207,10 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 
 - Training photos are **single leaves/fruits on plain backgrounds**. Photos of whole trees or cluttered
   backgrounds are less reliable, so the app tells users to photograph one leaf or fruit on a plain surface.
-- The fruit model grades visible skin quality; it cannot name specific fruit diseases (no such labels in the dataset).
+- The fruit disease model knows 4 diseases from Indian mangoes photographed close-up on white backgrounds. Other
+  problems (bruises, sunburn, fruit fly damage) may be reported as the closest of these. Anthracnose and Stem End
+  Rot photos are mostly ripe yellow fruit while Scab and Bacterial Canker are mostly green, so the model may partly
+  use skin colour; the field test shows how much this matters.
 - Ripeness is judged from skin colour, and every ripeness photo was taken in the same white-paper setup, so the
   98% test score is optimistic. Varieties that stay green when ripe can be rated less ripe than they are.
 - The variety model knows only 8 Pakistani varieties. Philippine varieties (Carabao, Pico, etc.) are not in the
@@ -214,6 +222,8 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 
 - Ali, S.; Ibrahim, M.; Ahmed, S. I.; Nadim, M.; Rahman, M. M.; Shejunti, M. M.; Jabid, T. (2022).
   *MangoLeafBD Dataset.* Mendeley Data, V1. doi:10.17632/hxsnvwty3r.1 (Kaggle mirror by Arya Shah)
+- Barhate, P.; Barhate, B.; Joshi, M. (2025). *MangoDHDS: A Dataset of Diseased and Healthy Mangoes of 1.5 K Images.*
+  Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1 (CC BY 4.0)
 - Rizwan Iqbal, H. M.; Hakim, A. (2021). *Mango Variety and Grading Dataset.* Mendeley Data, V1.
   doi:10.17632/5mc3s86982.1 (Kaggle mirror by Saurabh Shahane)
 - MobileNetV3 (Howard et al., 2019) via torchvision; ONNX Runtime Web (MIT License).

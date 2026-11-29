@@ -9,6 +9,7 @@ Put photos in folders named exactly like the classes (see web/models/<task>/labe
     field_test/leaf/Anthracnose/*.jpg
     field_test/leaf/Healthy/*.jpg
     field_test/fruit_grade/Class_II/*.jpg
+    field_test/fruit_disease/Anthracnose/*.jpg
     field_test/ripeness/Unripe/*.jpg
     ...
 
@@ -101,7 +102,7 @@ def evaluate(task: str) -> list[str] | None:
 
 
 def main() -> None:
-    sections = [s for t in ("leaf", "fruit_grade", "fruit_variety", "ripeness") if (s := evaluate(t))]
+    sections = [s for t in ("leaf", "fruit_disease", "fruit_grade", "fruit_variety", "ripeness") if (s := evaluate(t))]
     if not sections:
         raise SystemExit(f"No field photos found. Create {FIELD}/<task>/<class>/ folders first (see docstring).")
     text = "\n".join(["# Agrivision field test (team's own photos)", ""] + sum(sections, []))

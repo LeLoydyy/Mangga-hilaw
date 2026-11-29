@@ -1,7 +1,7 @@
 import { classify, heatmapImage, loadModel } from './classifier.js';
 import { cameraSupported, captureFrame, fileToImage, startCamera, stopCamera, thumbnail } from './camera.js';
 import { allScans, clearScans, deleteScan, getScan, saveScan } from './history.js';
-import { GRADE, LEAF, RIPENESS, STATUS_TEXT, VARIETY } from './knowledge.js';
+import { FRUIT_DISEASE, GRADE, LEAF, RIPENESS, STATUS_TEXT, VARIETY } from './knowledge.js';
 import {
   cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, glassCard, icon,
   loadingState, monitoringSummary, pct, recentScanItem, recommendedActionsCard, scanActionCard, scannerModeToggle,
@@ -32,6 +32,13 @@ function interpret(scan) {
     if (top.prob < UNSURE) return { status: 'unsure', title: 'Not sure', top, info };
     return { status: info.status, title: (top.prob < CONFIDENT ? 'Likely ' : '') + info.name, top, info };
   }
+  if (scan.disease) {
+    const top = scan.disease[0];
+    const info = FRUIT_DISEASE[top.label] || { name: top.label, status: 'disease', summary: '' };
+    if (top.prob < UNSURE) return { status: 'unsure', title: 'Not sure', top, info };
+    return { status: info.status, title: (top.prob < CONFIDENT ? 'Likely ' : '') + info.name, top, info };
+  }
+  // Fruit scans saved before the fruit-disease model existed: the quality grade is the result.
   const top = scan.grade[0];
   const info = GRADE[top.label] || { name: top.label, label: top.label, status: 'warn', summary: '' };
   if (top.prob < UNSURE) return { status: 'unsure', title: 'Not sure', top, info };
@@ -41,7 +48,7 @@ function interpret(scan) {
 /** Short result text for list badges: "Healthy", "Anthracnose", "Class I", "Not sure". */
 function shortResult(scan, r) {
   if (r.status === 'unsure') return 'Not sure';
-  if (scan.mode === 'leaf') return r.top.label === 'Healthy' ? 'Healthy' : r.info.name;
+  if (scan.mode === 'leaf' || scan.disease) return r.top.label === 'Healthy' ? 'Healthy' : r.info.name;
   return r.info.name;
 }
 
@@ -106,11 +113,11 @@ views.scan = async (mode) => {
     ${cameraControls(live)}
     <p class="hint">${mode === 'leaf'
       ? 'Detects: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould, or Healthy.'
-      : 'Tells the ripeness stage (hilaw to hinog), grades the fruit as Extra Class, Class I or Class II based on visible skin defects, and suggests the closest variety.'}</p>`;
+      : 'Detects: Anthracnose, Bacterial Canker, Scab, Stem End Rot, or Healthy. Also tells the ripeness stage (hilaw to hinog), grades quality (Extra Class, Class I, Class II) and suggests the closest variety.'}</p>`;
 };
 
 async function mountScan(mode, live) {
-  const tasks = mode === 'leaf' ? ['leaf'] : ['fruit_grade', 'fruit_variety', 'ripeness'];
+  const tasks = mode === 'leaf' ? ['leaf'] : ['fruit_disease', 'fruit_grade', 'fruit_variety', 'ripeness'];
   const busy = document.getElementById('busy');
   const busyText = document.getElementById('busyText');
   const controls = [...document.querySelectorAll('#shutter, #pick, #snap')];
@@ -146,15 +153,16 @@ async function mountScan(mode, live) {
     try {
       setBusy('Analyzing…');
       await modelsReady;
-      const [first, second, third] = await Promise.all(tasks.map((t) => classify(t, source)));
+      const [first, second, third, fourth] = await Promise.all(tasks.map((t) => classify(t, source)));
       const scan = {
         mode,
         time: Date.now(),
         thumb: thumbnail(source, 160),
         image: thumbnail(source, 720),
-        // Heatmap of the main result: the leaf diagnosis, or the fruit's quality grade.
+        // Heatmap of the main result: the leaf or fruit diagnosis.
         heat: heatmapImage(source, first.cam),
-        ...(mode === 'leaf' ? { leaf: first.preds } : { grade: first.preds, variety: second.preds, ripeness: third.preds }),
+        ...(mode === 'leaf' ? { leaf: first.preds }
+          : { disease: first.preds, grade: second.preds, variety: third.preds, ripeness: fourth.preds }),
       };
       scan.id = await saveScan(scan);
       location.hash = `#result/${scan.id}`;
@@ -213,21 +221,24 @@ views.result = async (id) => {
   }
 
   if (scan.ripeness) body += ripenessCard(scan.ripeness);
+  if (scan.disease) body += gradeCard(scan.grade);
 
   if (scan.heat) {
     body += glassCard(`${cardTitle('Where the AI looked', 'search', 'mango')}
       <img class="heat-img" src="${scan.heat}" alt="Heatmap of the areas of the photo that influenced the result" width="320" height="320">
       <div class="heat-legend" aria-hidden="true"><span>Less</span><i></i><span>More influence</span></div>
-      <p class="small">Red areas influenced the ${scan.mode === 'leaf' ? 'diagnosis' : 'quality grade'} the most.
+      <p class="small">Red areas influenced the ${scan.mode === 'leaf' || scan.disease ? 'diagnosis' : 'quality grade'} the most.
       They should be on the spots, damage or skin of the ${what}.</p>
       <p class="muted small">If the red is mostly on the background, the AI may be judging the surface
       instead of the ${what}: retake the photo on a plain surface and trust this result less.</p>`, 'heat-card');
   }
 
   const nameLeaf = (l) => LEAF[l]?.name || l;
-  const nameGrade = (l) => (GRADE[l] ? `${GRADE[l].label} (${GRADE[l].name})` : l);
-  body += glassCard(`${cardTitle(scan.mode === 'leaf' ? 'Top predictions' : 'Quality grade scores')}
-    ${barList(scan.mode === 'leaf' ? scan.leaf : scan.grade, scan.mode === 'leaf' ? nameLeaf : nameGrade)}`);
+  const nameDisease = (l) => FRUIT_DISEASE[l]?.name || l;
+  const [heading, preds, nameOf] = scan.mode === 'leaf' ? ['Top predictions', scan.leaf, nameLeaf]
+    : scan.disease ? ['Top predictions', scan.disease, nameDisease]
+      : ['Quality grade scores', scan.grade, nameGrade];
+  body += glassCard(`${cardTitle(heading)}${barList(preds, nameOf)}`);
 
   if (scan.mode === 'fruit') {
     const v = scan.variety[0];
@@ -253,6 +264,20 @@ views.result = async (id) => {
       <button class="btn glass-dark" type="button" data-delete="${scan.id}">${icon('trash')} Delete</button>
     </div>`;
 };
+
+const nameGrade = (l) => (GRADE[l] ? `${GRADE[l].label} (${GRADE[l].name})` : l);
+
+/** Quality grade as a secondary card (fruit scans that have a disease result). */
+function gradeCard(preds) {
+  const top = preds[0];
+  const info = GRADE[top.label];
+  const head = top.prob < UNSURE
+    ? `<p><b>Not sure</b> · best guess ${esc(nameGrade(top.label))}, ${pct(top.prob)}</p>`
+    : `<p><b>${top.prob < CONFIDENT ? 'Likely ' : ''}${esc(nameGrade(top.label))}</b> · ${pct(top.prob)}</p>
+      ${info ? `<p>${esc(info.summary)}</p>` : ''}`;
+  return glassCard(`${cardTitle('Quality grade', 'doc', 'mango')}${head}${barList(preds, nameGrade)}
+    <p class="muted small">Based on visible skin quality (Codex mango classes), not on taste or ripeness.</p>`);
+}
 
 const RIPENESS_ORDER = Object.keys(RIPENESS);
 const ripeName = (l) => (RIPENESS[l] ? `${RIPENESS[l].name} (${RIPENESS[l].local})` : l);
@@ -313,7 +338,7 @@ function mountHistorySearch() {
   });
 }
 
-const TASK_KIND = { leaf: 'leaf', fruit_grade: 'fruit', fruit_variety: 'fruit', ripeness: 'fruit' };
+const TASK_KIND = { leaf: 'leaf', fruit_disease: 'fruit', fruit_grade: 'fruit', fruit_variety: 'fruit', ripeness: 'fruit' };
 
 views.datasets = async (filter = 'all') => {
   filter = ['leaf', 'fruit'].includes(filter) ? filter : 'all';
@@ -399,7 +424,8 @@ views.about = async () => `
     <li>Results are saved in your on-device history for monitoring over time.</li></ol>`)}
   ${glassCard(`${cardTitle('Limitations', 'warn', 'warn')}<ul class="pretty-list">
     <li>Leaf images in the training set are single leaves on plain backgrounds; photos of whole trees are not supported.</li>
-    <li>The fruit model grades visible skin quality (Extra Class / Class I / Class II). It does not name specific fruit diseases.</li>
+    <li>The fruit disease model knows 4 diseases (Anthracnose, Bacterial Canker, Scab, Stem End Rot). Other fruit problems may be shown as the closest of these.</li>
+    <li>Fruit photos in the training sets are single fruits on plain backgrounds, mostly from India and Pakistan.</li>
     <li>Variety prediction covers only 8 Pakistani varieties from the dataset.</li>
     <li>Ripeness is judged from skin colour only. Varieties that stay green when ripe can be rated less ripe than they are.</li>
     <li>Results are decision support, not a replacement for an agriculturist's diagnosis.</li></ul>`)}`;
@@ -465,7 +491,7 @@ if ('serviceWorker' in navigator && location.hostname !== 'localhost' && locatio
   navigator.serviceWorker.register('sw.js')
     .then(() => navigator.serviceWorker.ready)
     .then((reg) => {
-      // One-time download of every model (~80 MB) so all scan types work offline. Skipped on
+      // One-time download of every model (~100 MB) so all scan types work offline. Skipped on
       // data saver or mobile data; models are then still saved the first time each one is used.
       const c = navigator.connection;
       if (c && (c.saveData || c.type === 'cellular' || /2g/.test(c.effectiveType || ''))) return;

@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v4';
+const VERSION = 'agrivision-v5';
 
 const SHELL = [
   './',
@@ -22,10 +22,10 @@ const SHELL = [
   'vendor/ort/ort.wasm.min.js',
 ];
 
-// Everything a scan or the Datasets page needs, about 80 MB. Not part of install, so a slow
+// Everything a scan or the Datasets page needs, about 100 MB. Not part of install, so a slow
 // connection never blocks the app from installing; app.js asks for it when the phone is not
 // on mobile data or data saver.
-const TASKS = ['leaf', 'fruit_grade', 'fruit_variety', 'ripeness'];
+const TASKS = ['leaf', 'fruit_disease', 'fruit_grade', 'fruit_variety', 'ripeness'];
 const OFFLINE_EXTRAS = [
   'vendor/ort/ort-wasm-simd-threaded.mjs',
   'vendor/ort/ort-wasm-simd-threaded.wasm',
