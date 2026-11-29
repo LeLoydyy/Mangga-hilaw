@@ -1,0 +1,83 @@
+{
+  "task": "gate",
+  "title": "Mango check (leaf / fruit / not a mango)",
+  "trained_at": "2026-11-29T16:43:06+00:00",
+  "architecture": "MobileNetV3-Large (ImageNet pretrained, fine-tuned)",
+  "input_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "seed": 42,
+  "split": {
+    "train": 2706,
+    "val": 576,
+    "test": 576
+  },
+  "split_method": "stratified by class, grouped by source photo + near-duplicates (70/15/15)",
+  "epochs": {
+    "head": 4,
+    "fine_tune": 8
+  },
+  "background_replacement": {
+    "target_share": 0.4,
+    "share_per_class": {
+      "Mango leaf": 0.183,
+      "Mango fruit": 0.4,
+      "Other": 0.121
+    }
+  },
+  "train_minutes": 22.7,
+  "best_val_accuracy": 1.0,
+  "test_accuracy": 1.0,
+  "test_macro_f1": 1.0,
+  "per_class": {
+    "Mango leaf": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 180.0
+    },
+    "Mango fruit": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 179.0
+    },
+    "Other": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 217.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      180,
+      0,
+      0
+    ],
+    [
+      0,
+      179,
+      0
+    ],
+    [
+      0,
+      0,
+      217
+    ]
+  ],
+  "onnx_max_abs_diff": 1.7881393432617188e-07,
+  "classes": [
+    "Mango leaf",
+    "Mango fruit",
+    "Other"
+  ]
+}

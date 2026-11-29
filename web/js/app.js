@@ -3,7 +3,7 @@ import { cameraSupported, captureFrame, fileToImage, startCamera, stopCamera, th
 import { allScans, clearScans, deleteScan, getScan, saveScan } from './history.js';
 import { FRUIT_DISEASE, GRADE, LEAF, RIPENESS, STATUS_TEXT, VARIETY } from './knowledge.js';
 import {
-  cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, glassCard, icon,
+  cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, gateNotice, glassCard, icon,
   loadingState, monitoringSummary, pct, recentScanItem, recommendedActionsCard, scanActionCard, scannerModeToggle,
   segmented, symptomsCard,
 } from './ui.js';
@@ -17,6 +17,11 @@ const CONFIDENT = 0.75;
 // while on its own test photos it still answers 88% of the time (96% correct) at 75%.
 const FRUIT_DISEASE_UNSURE = 0.75;
 const FRUIT_DISEASE_CONFIDENT = 0.85;
+// The "is this a mango?" check (gate model) only stops a scan when it is at least this sure. At 90% it
+// caught 90% of unseen non-mango photos and wrongly stopped 2-3% of real mango photos taken at home;
+// at 60% it wrongly stopped 23-38% of those (see README).
+const GATE_CUTOFF = 0.9;
+const GATE_EXPECTED = { leaf: 'Mango leaf', fruit: 'Mango fruit' };
 
 const $view = document.getElementById('view');
 
@@ -118,11 +123,13 @@ views.scan = async (mode) => {
     ${cameraControls(live)}
     <p class="hint">${mode === 'leaf'
       ? 'Detects: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould, or Healthy.'
-      : 'Detects: Anthracnose, Bacterial Canker, Scab, Stem End Rot, or Healthy. Also tells the ripeness stage (hilaw to hinog), grades quality (Extra Class, Class I, Class II) and suggests the closest variety.'}</p>`;
+      : 'Detects: Anthracnose, Bacterial Canker, Scab, Stem End Rot, or Healthy. Also tells the ripeness stage (hilaw to hinog) and grades quality (Extra Class, Class I, Class II).'}</p>`;
 };
 
+// The variety model (8 Pakistani varieties only) is not run: it cannot recognise Philippine varieties.
+const SCAN_TASKS = { leaf: ['leaf'], fruit: ['fruit_disease', 'fruit_grade', 'ripeness'] };
+
 async function mountScan(mode, live) {
-  const tasks = mode === 'leaf' ? ['leaf'] : ['fruit_disease', 'fruit_grade', 'fruit_variety', 'ripeness'];
   const busy = document.getElementById('busy');
   const busyText = document.getElementById('busyText');
   const controls = [...document.querySelectorAll('#shutter, #pick, #snap')];
@@ -133,7 +140,7 @@ async function mountScan(mode, live) {
     controls.forEach((c) => { c.disabled = !!text; });
   };
 
-  const modelsReady = Promise.all(tasks.map(loadModel));
+  const modelsReady = Promise.all(['gate', ...SCAN_TASKS[mode]].map(loadModel));
   modelsReady.catch((e) => toast(`Could not load the AI model: ${e.message}`));
 
   const video = document.getElementById('video');
@@ -152,22 +159,65 @@ async function mountScan(mode, live) {
     });
   }
 
-  async function analyze(source) {
+  const closeNotice = () => document.getElementById('gateNotice')?.remove();
+
+  /** Asks before analysing a photo that the gate model thinks is not what this mode expects. */
+  function askAboutPhoto(source, gate) {
+    const what = mode === 'leaf' ? 'leaf' : 'fruit';
+    const other = mode === 'leaf' ? 'fruit' : 'leaf';
+    const wrongMode = gate.label === GATE_EXPECTED[other];
+    closeNotice();
+    document.body.insertAdjacentHTML('beforeend', gateNotice({
+      title: wrongMode ? `This looks like a mango ${other}` : `This doesn't look like a mango ${what}`,
+      text: wrongMode
+        ? `The AI is ${pct(gate.prob)} sure this photo shows a mango ${other}, but you are in ${what} mode.`
+        : `The AI is ${pct(gate.prob)} sure this is not a mango leaf or fruit. Photograph one mango ${what} on a plain, light background.`,
+      buttons: [
+        ...(wrongMode ? [{ id: 'switch', label: `Analyze as ${other}`, primary: true }] : []),
+        { id: 'retake', label: 'Retake', primary: !wrongMode },
+        { id: 'anyway', label: `Analyze as ${what} anyway` },
+      ],
+    }));
+    const notice = document.getElementById('gateNotice');
+    notice.querySelector('button')?.focus();
+    notice.addEventListener('click', (e) => {
+      const choice = e.target.closest('[data-gate]')?.dataset.gate;
+      if (!choice) return;
+      closeNotice();
+      working = false;
+      if (choice === 'retake') {
+        if (live) startCamera(video).catch(() => {});
+      } else {
+        analyze(source, choice === 'switch' ? other : mode, true);
+      }
+    });
+  }
+
+  async function analyze(source, scanMode = mode, skipCheck = false) {
     if (working) return; // ignore extra taps while a photo is being processed
     working = true;
     try {
       setBusy('Analyzing…');
       await modelsReady;
-      const [first, second, third, fourth] = await Promise.all(tasks.map((t) => classify(t, source)));
+      if (scanMode !== mode) await Promise.all(SCAN_TASKS[scanMode].map(loadModel));
+      if (!skipCheck) {
+        const gate = (await classify('gate', source)).preds[0];
+        if (gate.label !== GATE_EXPECTED[scanMode] && gate.prob >= GATE_CUTOFF) {
+          setBusy('');
+          askAboutPhoto(source, gate);
+          return; // `working` stays true until the user picks an option
+        }
+      }
+      const [first, second, third] = await Promise.all(SCAN_TASKS[scanMode].map((t) => classify(t, source)));
       const scan = {
-        mode,
+        mode: scanMode,
         time: Date.now(),
         thumb: thumbnail(source, 160),
         image: thumbnail(source, 720),
         // Heatmap of the main result: the leaf or fruit diagnosis.
         heat: heatmapImage(source, first.cam),
-        ...(mode === 'leaf' ? { leaf: first.preds }
-          : { disease: first.preds, grade: second.preds, variety: third.preds, ripeness: fourth.preds }),
+        ...(scanMode === 'leaf' ? { leaf: first.preds }
+          : { disease: first.preds, grade: second.preds, ripeness: third.preds }),
       };
       scan.id = await saveScan(scan);
       location.hash = `#result/${scan.id}`;
@@ -245,7 +295,7 @@ views.result = async (id) => {
       : ['Quality grade scores', scan.grade, nameGrade];
   body += glassCard(`${cardTitle(heading)}${barList(preds, nameOf)}`);
 
-  if (scan.mode === 'fruit') {
+  if (scan.variety) { // scans saved before the variety card was retired
     const v = scan.variety[0];
     body += glassCard(`${cardTitle('Closest variety match', 'mango', 'mango')}
       <p><b>${esc(v.label)}</b> · ${pct(v.prob)}</p><p class="muted">${esc(VARIETY[v.label] || '')}</p>
@@ -343,7 +393,7 @@ function mountHistorySearch() {
   });
 }
 
-const TASK_KIND = { leaf: 'leaf', fruit_disease: 'fruit', fruit_grade: 'fruit', fruit_variety: 'fruit', ripeness: 'fruit' };
+const TASK_KIND = { gate: 'check', leaf: 'leaf', fruit_disease: 'fruit', fruit_grade: 'fruit', fruit_variety: 'fruit', ripeness: 'fruit' };
 
 views.datasets = async (filter = 'all') => {
   filter = ['leaf', 'fruit'].includes(filter) ? filter : 'all';
@@ -380,12 +430,13 @@ function sessionNote(d) {
 function datasetCard(d, m) {
   const max = Math.max(...Object.values(d.counts));
   const cm = m?.confusion_matrix;
-  const kind = TASK_KIND[d.task] === 'leaf' ? 'Leaf' : 'Fruit';
+  const kind = { leaf: 'Leaf', fruit: 'Fruit', check: 'Mango check' }[TASK_KIND[d.task]] || 'Fruit';
   return glassCard(`
     <div class="dataset-head">
       <img src="icons/${kind === 'Leaf' ? 'leaf-art' : 'mango-art'}.svg" alt="" width="40" height="40">
       <div><span class="kind">${kind}</span><h2>${esc(d.title)}</h2></div>
     </div>
+    ${d.task === 'fruit_variety' ? '<p class="warn-text small">Not used in scans: it only knows 8 Pakistani varieties, not Philippine ones.</p>' : ''}
     <p class="small">${d.kaggle ? `<a href="${d.kaggle}" target="_blank" rel="noopener">${esc(d.kaggle.replace('https://www.', ''))}</a>` : esc(d.source || 'Source not recorded')} · ${esc(d.license)}</p>
     ${m ? `<div class="stats">
       <div class="stat ok"><span class="stat-label">Test accuracy</span><b>${pct(m.test_accuracy)}</b></div>
@@ -431,7 +482,7 @@ views.about = async () => `
     <li>Leaf images in the training set are single leaves on plain backgrounds; photos of whole trees are not supported.</li>
     <li>The fruit disease model knows 4 diseases (Anthracnose, Bacterial Canker, Scab, Stem End Rot). Other fruit problems may be shown as the closest of these.</li>
     <li>Fruit photos in the training sets are single fruits on plain backgrounds, mostly from India and Pakistan.</li>
-    <li>Variety prediction covers only 8 Pakistani varieties from the dataset.</li>
+    <li>Variety is not identified: the only variety dataset has 8 Pakistani varieties, not Carabao, Pico or other local ones.</li>
     <li>Ripeness is judged from skin colour only. Varieties that stay green when ripe can be rated less ripe than they are.</li>
     <li>Results are decision support, not a replacement for an agriculturist's diagnosis.</li></ul>`)}`;
 
@@ -442,6 +493,7 @@ async function route() {
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const view = views[name] ? name : 'home';
   if (view !== 'scan') stopCamera();
+  document.getElementById('gateNotice')?.remove();
   document.querySelectorAll('.tabbar a[data-tab]').forEach((a) => {
     const on = a.dataset.tab === view;
     a.classList.toggle('active', on);

@@ -57,6 +57,20 @@ TASKS = {
             "Mangoes of 1.5 K Images. Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1"
         ),
     },
+    "gate": {
+        "title": "Mango check (leaf / fruit / not a mango)",
+        "kaggle": None,
+        "source": "Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/ and Caltech-101 (data.caltech.edu)",
+        "dir": ROOT,
+        "download": "python training/download_other_images.py",
+        "license": "Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, ripeness photos unknown",
+        "citation": (
+            "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025) and the "
+            "ripeness photos in Mango Fruits/. Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). "
+            "Caltech 101. CaltechDATA. doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/."
+        ),
+        "classes": ["Mango leaf", "Mango fruit", "Other"],
+    },
     "ripeness": {
         "title": "Mango fruit ripeness",
         "kaggle": None,
@@ -101,8 +115,15 @@ def ripeness_class(path: Path) -> str | None:
 
 
 def class_of(task: str, path: Path) -> str:
-    """True class of a dataset image (its folder name, except for ripeness)."""
-    return ripeness_class(path) if task == "ripeness" else path.parent.name
+    """True class of a dataset image (its folder name, except for ripeness and gate)."""
+    if task == "ripeness":
+        return ripeness_class(path)
+    if task == "gate":
+        parts = path.parts
+        return ("Mango leaf" if "Mango Leaves Disease" in parts
+                else "Other" if "101_ObjectCategories" in parts or _ORANGES.match(_ROBOFLOW.sub("", path.stem))
+                else "Mango fruit")
+    return path.parent.name
 
 
 def list_ripeness() -> tuple[list[str], list[tuple[Path, int]]]:
@@ -115,9 +136,36 @@ def list_ripeness() -> tuple[list[str], list[tuple[Path, int]]]:
     return classes, items
 
 
+CALTECH = ROOT / "data" / "caltech101" / "101_ObjectCategories"
+_ORANGES = re.compile(r"^(blackspot|canker|fresh|Screen)")  # orange photos mislabelled as half-ripe mango
+
+
+def list_gate() -> tuple[list[str], list[tuple[Path, int]]]:
+    """Fixed sample: ~1,200 mango leaves, ~1,200 mango fruits, ~1,440 other photos."""
+    import random
+
+    if not CALTECH.exists():
+        raise SystemExit(f"Caltech-101 not found at {CALTECH}. Run: {TASKS['gate']['download']}")
+    rng = random.Random(42)
+    pick = lambda paths, n: rng.sample(sorted(paths), min(n, len(paths)))  # noqa: E731
+    imgs = lambda d: [p for p in d.iterdir() if p.suffix.lower() in IMG_EXT]  # noqa: E731
+    leaf = [p for d in sorted((ROOT / "Mango Leaves Disease").iterdir()) if d.is_dir() for p in pick(imgs(d), 150)]
+    fruit = [p for d in sorted(TASKS["fruit_disease"]["dir"].iterdir()) if d.is_dir() for p in pick(imgs(d), 120)]
+    _, ripe = list_ripeness()
+    for c in range(4):
+        fruit += pick([p for p, k in ripe if k == c], 150)
+    other = [p for d in sorted(CALTECH.iterdir()) if d.is_dir() and d.name != "Faces_easy" for p in pick(imgs(d), 14)]
+    other += sorted(p for p in (ROOT / "Mango Fruits" / "Half-ripe").rglob("*")
+                    if p.suffix.lower() in IMG_EXT and _ORANGES.match(_ROBOFLOW.sub("", p.stem)))
+    classes = TASKS["gate"]["classes"]
+    return classes, [(p, 0) for p in leaf] + [(p, 1) for p in fruit] + [(p, 2) for p in other]
+
+
 def list_images(task: str) -> tuple[list[str], list[tuple[Path, int]]]:
     if task == "ripeness":
         return list_ripeness()
+    if task == "gate":
+        return list_gate()
     root = TASKS[task]["dir"]
     if not root.exists():
         how = TASKS[task].get("download", "python training/download_datasets.py")

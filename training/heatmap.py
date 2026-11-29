@@ -35,7 +35,7 @@ from PIL import Image, ImageOps
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import REPORTS, ROOT, WEB_MODELS, class_of  # noqa: E402
 
-TASK_NAMES = ("leaf", "fruit_disease", "fruit_grade", "fruit_variety", "ripeness")
+TASK_NAMES = ("gate", "leaf", "fruit_disease", "fruit_grade", "fruit_variety", "ripeness")
 CAM = "cam"
 
 

@@ -3,6 +3,7 @@
     python training/train.py --task leaf
     python training/train.py --task fruit_grade
     python training/train.py --task fruit_variety
+    python training/train.py --task fruit_disease --bg-prob 0.4   # white-background photos: see backgrounds.py
 
 Pipeline:
   1. Group each photo with its augmented copies and near-duplicates (see audit_datasets.py)
@@ -33,6 +34,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
 from audit_datasets import dhash_variants, near_duplicate_pairs
+from backgrounds import composite, fruit_mask
 from common import REPORTS, ROOT, TASKS, WEB_MODELS, list_images, source_key
 from heatmap import add_gradcam
 from heatmap import verify as verify_gradcam
@@ -85,14 +87,21 @@ def split(items, groups, seed, frac=(0.70, 0.15, 0.15)):
 
 # ---------------------------------------------------------------- data
 class ImageSet(Dataset):
-    def __init__(self, images, labels, tf):
+    def __init__(self, images, labels, tf, cutouts=None, seed=0):
         self.images, self.labels, self.tf = images, labels, tf
+        self.cutouts = cutouts  # per image: (fruit mask or None, probability of a new background)
+        self.rng = np.random.default_rng(seed)
 
     def __len__(self):
         return len(self.images)
 
     def __getitem__(self, i):
-        return self.tf(self.images[i]), self.labels[i]
+        img = self.images[i]
+        if self.cutouts:
+            mask, prob = self.cutouts[i]
+            if mask is not None and self.rng.random() < prob:
+                img = composite(img, mask, self.rng)
+        return self.tf(img), self.labels[i]
 
 
 def load(path, size):
@@ -245,6 +254,8 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--bg-prob", type=float, default=0.0,
+                    help="share of training images per class pasted onto generated backgrounds (white-background datasets)")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -263,8 +274,21 @@ def main():
     print(f"Loaded images in {time.time() - t:.0f}s")
     train_tf, eval_tf = transforms_for(args.size)
 
+    cutouts, bg_info = None, None
+    if args.bg_prob > 0:
+        masks = {i: fruit_mask(images[i]) for i in parts["train"]}
+        usable = {c: sum(1 for i in parts["train"] if labels[i] == c and masks[i] is not None) for c in range(len(classes))}
+        total = {c: sum(1 for i in parts["train"] if labels[i] == c) for c in range(len(classes))}
+        # Same share of new backgrounds in every class, so the background never hints at the class.
+        prob = {c: min(1.0, args.bg_prob * total[c] / max(1, usable[c])) for c in usable}
+        cutouts = [(masks[i], prob[labels[i]]) for i in parts["train"]]
+        bg_info = {"target_share": args.bg_prob,
+                   "share_per_class": {classes[c]: round(min(usable[c], total[c] * args.bg_prob) / max(1, total[c]), 3) for c in usable}}
+        print("background replacement:", bg_info)
+
     def loader(name, tf, shuffle):
-        ds = ImageSet([images[i] for i in parts[name]], [labels[i] for i in parts[name]], tf)
+        ds = ImageSet([images[i] for i in parts[name]], [labels[i] for i in parts[name]], tf,
+                      cutouts if name == "train" else None, args.seed)
         return DataLoader(ds, batch_size=args.batch, shuffle=shuffle, num_workers=args.workers)
 
     train_dl, val_dl, test_dl = loader("train", train_tf, True), loader("val", eval_tf, False), loader("test", eval_tf, False)
@@ -303,6 +327,7 @@ def main():
         "split": {k: len(v) for k, v in parts.items()},
         "split_method": "stratified by class, grouped by source photo + near-duplicates (70/15/15)",
         "epochs": {"head": args.head_epochs, "fine_tune": args.ft_epochs},
+        **({"background_replacement": bg_info} if bg_info else {}),
         "train_minutes": round(train_secs / 60, 1),
         "best_val_accuracy": round(best_val, 4),
         "test_accuracy": round(test_acc, 4),

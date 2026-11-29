@@ -6,7 +6,8 @@ The AI models run **inside the phone's browser**, so the app works offline and p
 | Scan | What the app reports |
 |---|---|
 | **Leaf** | Healthy, or one of 7 problems: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould. Includes cause, symptoms and recommended actions. |
-| **Fruit** | Healthy, or one of 4 diseases: **Anthracnose**, **Bacterial Canker**, **Scab**, **Stem End Rot**, with cause, symptoms and recommended actions. Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Also the closest variety match. |
+| **Fruit** | Healthy, or one of 4 diseases: **Anthracnose**, **Bacterial Canker**, **Scab**, **Stem End Rot**, with cause, symptoms and recommended actions. Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Variety is not identified (see Limitations). |
+| **Any photo** | A quick "is this a mango?" check first: if the photo clearly is not a mango leaf or fruit, or is a leaf in fruit mode (or the reverse), the app says so and offers to retake, switch mode or analyze anyway. |
 
 Other features: live camera or gallery upload, confidence score with an "unsure, please retake" guard,
 on-device scan history with a monitoring summary, a **Datasets** page showing sources, class counts,
@@ -26,6 +27,7 @@ notches and gesture bars, and falls back to solid panels on low-end phones or wh
 | Fruit grade | [saurabhshahane/mango-varieties-classification](https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification), `Grading_dataset/` | Extra_Class, Class_I, Class_II, 200 each | 600 | CC BY 4.0 |
 | Fruit variety | same dataset, `Classification_dataset/` | 8 Pakistani varieties, 200 each | 1,600 | CC BY 4.0 |
 | Fruit disease | [MangoDHDS](https://data.mendeley.com/datasets/b4nrw5hyyc/1) (Mendeley Data), in `Mango Fruit Disease/` | 5 (4 diseases + Healthy), 300 each | 1,500 | CC BY 4.0 |
+| Mango check | Samples of the leaf, fruit-disease and ripeness photos, plus [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02) (not-a-mango examples, CC BY 4.0) and 44 orange photos from `Mango Fruits/` | 3 (Mango leaf, Mango fruit, Other) | about 3,860 | mixed (see each source) |
 | Fruit ripeness | `Mango Fruits/` in this repository (Roboflow export) | 4 stages: Unripe 206, Early ripe 200, Partly ripe 158, Ripe 204 distinct photos | 1,386 files (768 distinct photos) | **Unknown: source not recorded** |
 
 **About the ripeness photos (`Mango Fruits/`):** the folder names are not reliable labels. The folders mix
@@ -75,6 +77,7 @@ never saw during training or model selection.
 | Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 16.8 MB |
 | Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 16.8 MB |
 | Fruit disease (5 classes) | 225 | **93.3%** | 0.932 | 16.8 MB |
+| Mango check (leaf / fruit / other) | 576 | **100%** | 1.000 | 16.8 MB |
 | Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 16.8 MB |
 
 In-browser inference takes about 60–100 ms per photo (measured in desktop Chrome).
@@ -107,9 +110,27 @@ agriculturist, so this is a rough check and not the field test.
 | 50% | 40% | 99% | 94% |
 | **75% (used by the app)** | **4%** | **88%** | **96%** |
 
-At home the model almost never recognised a healthy mango (MangoDHDS is all close-ups on white). The app
+At home the model almost never recognised a healthy mango (MangoDHDS is all close-ups on white).
+Retraining with the fruit cut out and pasted onto generated backgrounds (`training/backgrounds.py`,
+`--bg-prob 0.4`) did not fix it: Healthy at the 50% cutoff rose from 4% to 9%, but false disease names at the
+app's 75% cutoff rose from 4% to 7% and test accuracy fell from 93.3% to 92.9%, so the shipped model is
+trained without it. The gap is lighting, cameras and local fruit, not only the background.
+Rerun the check with `python training/check_home_photos.py <folder of the Roboflow COCO export>`. The app
 therefore names a fruit disease only at 75% confidence or more, and otherwise asks for a retake on a plain
 background. Real-world fruit-disease accuracy needs local training photos; see the field test below.
+
+### Mango check: choosing the cutoff
+
+The mango check is easy on its own test photos (100%), so its cutoff was chosen on photos it never saw:
+
+| Cutoff | Real mango photos wrongly stopped (carabao at home, web screenshots, FRUIT SEG1) | Unseen Caltech-101 photos caught |
+|---|---:|---:|
+| 60% | 23-38% | 100% |
+| 75% | 11-24% | 99% |
+| **90% (used by the app)** | **2-3%** | **90%** |
+
+At 90%, 96-98% of the carabao home photos pass straight through; the rest can still be analyzed with
+"Analyze anyway".
 
 ### Where the model looks (Grad-CAM heatmaps)
 
@@ -213,6 +234,8 @@ python training/train.py --task fruit_variety
 python training/train.py --task ripeness       # uses Mango Fruits/ from this repository, no download
 python training/download_fruit_disease.py      # MangoDHDS from Mendeley Data (slow server; resumes if interrupted)
 python training/train.py --task fruit_disease
+python training/download_other_images.py      # Caltech-101 for the mango check
+python training/train.py --task gate --bg-prob 0.4
 ```
 
 A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run writes the model into
@@ -231,7 +254,10 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
   use skin colour; the field test shows how much this matters.
 - Ripeness is judged from skin colour, and every ripeness photo was taken in the same white-paper setup, so the
   98% test score is optimistic. Varieties that stay green when ripe can be rated less ripe than they are.
-- The variety model knows only 8 Pakistani varieties. Philippine varieties (Carabao, Pico, etc.) are not in the
+- Variety is not identified in scans: the only variety dataset has 8 Pakistani varieties (no Carabao, Pico or other
+  Philippine ones). The model is kept on the Datasets page; it returns once local variety photos exist.
+- The mango check catches obvious non-mango photos (objects, animals, other fruit such as oranges), not every case.
+- The old variety model knows only 8 Pakistani varieties. Philippine varieties (Carabao, Pico, etc.) are not in the
   data, so the app presents the variety as a "closest match" only.
 - The model has no "not a mango" class. The confidence threshold (50%) catches many off-topic photos, but not all.
 - Results support decisions; they do not replace an agriculturist's diagnosis.
@@ -244,6 +270,9 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
   Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1 (CC BY 4.0)
 - Rizwan Iqbal, H. M.; Hakim, A. (2021). *Mango Variety and Grading Dataset.* Mendeley Data, V1.
   doi:10.17632/5mc3s86982.1 (Kaggle mirror by Saurabh Shahane)
+- Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). *Caltech 101.* CaltechDATA. doi:10.22002/D1.20086 (CC BY 4.0)
+- Home photos for the rough real-world check: "Defect Detection Thesis" by shiloh on Roboflow Universe (CC BY 4.0),
+  not included in this repository.
 - MobileNetV3 (Howard et al., 2019) via torchvision; ONNX Runtime Web (MIT License).
 
 The leaf dataset is **CC BY-NC 4.0 (non-commercial)**. Agrivision is fine as a school project, but a commercial

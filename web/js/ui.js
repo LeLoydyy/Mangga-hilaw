@@ -108,6 +108,15 @@ export const cameraControls = (live) => `
     <span class="spacer"></span>
   </div>`;
 
+/** Shown over the viewfinder when the photo does not look like what the scan mode expects. */
+export const gateNotice = ({ title, text, buttons }) => `
+  <div class="gate-notice" id="gateNotice" role="alertdialog" aria-labelledby="gateTitle" aria-describedby="gateText">
+    ${icon('question')}
+    <h2 id="gateTitle">${esc(title)}</h2>
+    <p id="gateText">${esc(text)}</p>
+    <div class="gate-actions">${buttons.map((b) => `<button type="button" class="btn ${b.primary ? 'primary' : 'glass-dark'}" data-gate="${b.id}">${esc(b.label)}</button>`).join('')}</div>
+  </div>`;
+
 export const emptyState = ({ ic, text, action = '' }) =>
   `<div class="empty card">${icon(ic)}<p>${esc(text)}</p>${action}</div>`;
 
