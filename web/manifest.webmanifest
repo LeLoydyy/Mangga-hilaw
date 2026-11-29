@@ -1,7 +1,7 @@
 {
   "name": "Agrivision: Mango Fruit and Leaf Health Monitoring System",
   "short_name": "Agrivision",
-  "description": "Scan mango leaves and fruits to detect diseases and grade fruit quality, offline.",
+  "description": "Scan mango leaves and fruits to detect diseases, check ripeness and grade fruit quality, offline.",
   "start_url": "./#home",
   "scope": "./",
   "display": "standalone",

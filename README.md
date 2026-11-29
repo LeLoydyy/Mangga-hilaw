@@ -6,11 +6,15 @@ The AI models run **inside the phone's browser**, so the app works offline and p
 | Scan | What the app reports |
 |---|---|
 | **Leaf** | Healthy, or one of 7 problems: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould. Includes cause, symptoms and recommended actions. |
-| **Fruit** | Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Also the closest variety match. |
+| **Fruit** | Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Also the closest variety match. |
 
 Other features: live camera or gallery upload, confidence score with an "unsure, please retake" guard,
 on-device scan history with a monitoring summary, a **Datasets** page showing sources, class counts,
-data-quality checks and test metrics, installable to the home screen, and dark mode.
+data-quality checks and test metrics, and installable to the home screen.
+
+The interface uses a fluted-glass look (dark reeded-glass background, cream frosted-glass cards, mango-yellow
+accents). It is responsive from 320 px phones up to tablets, follows the phone's text-size setting, respects
+notches and gesture bars, and falls back to solid panels on low-end phones or when "reduce transparency" is on.
 
 ---
 
@@ -21,6 +25,14 @@ data-quality checks and test metrics, installable to the home screen, and dark m
 | Leaf disease | [aryashah2k/mango-leaf-disease-dataset](https://www.kaggle.com/datasets/aryashah2k/mango-leaf-disease-dataset) (MangoLeafBD) | 8 (7 diseases/pests + Healthy), 500 each | 4,000 | CC BY-NC 4.0 |
 | Fruit grade | [saurabhshahane/mango-varieties-classification](https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification), `Grading_dataset/` | Extra_Class, Class_I, Class_II, 200 each | 600 | CC BY 4.0 |
 | Fruit variety | same dataset, `Classification_dataset/` | 8 Pakistani varieties, 200 each | 1,600 | CC BY 4.0 |
+| Fruit ripeness | `Mango Fruits/` in this repository (Roboflow export) | 4 stages: Unripe 206, Early ripe 200, Partly ripe 158, Ripe 204 distinct photos | 1,386 files (768 distinct photos) | **Unknown: source not recorded** |
+
+**About the ripeness photos (`Mango Fruits/`):** the folder names are not reliable labels. The folders mix
+ripeness stages together and also contain collages, oranges, apples and bananas. Only the clean set of single
+mangoes on white paper is used, labelled by its original file names (`unripe…`, `ER…` = early ripe,
+`PR…` = partly ripe, `ripe…`), which the audit confirmed never conflict across stages. "Early ripe" and
+"Partly ripe" are a reading of those codes. Find the original dataset and its license and add the citation
+before publishing.
 
 **Important note about the fruit dataset:** it does **not** contain fruit-disease labels. It has variety
 labels and quality-grade labels (Extra Class / Class I / Class II, which follow the Codex mango standard).
@@ -61,6 +73,7 @@ never saw during training or model selection.
 | Leaf disease (8 classes) | 599 | **100.0%** | 1.000 | 16.8 MB |
 | Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 16.8 MB |
 | Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 16.8 MB |
+| Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 16.8 MB |
 
 In-browser inference takes about 60–100 ms per photo (measured in desktop Chrome).
 
@@ -118,6 +131,7 @@ MangaHilaw/
 │   ├── index.html
 │   ├── css/app.css
 │   ├── js/app.js            views, routing, result interpretation
+│   ├── js/ui.js             reusable interface components (cards, badges, viewfinder, ...)
 │   ├── js/classifier.js     image preprocessing + ONNX inference
 │   ├── js/camera.js         live camera / photo upload
 │   ├── js/history.js        on-device history (IndexedDB)
@@ -176,6 +190,7 @@ python training/audit_datasets.py        # writes reports/dataset_audit.md
 python training/train.py --task leaf
 python training/train.py --task fruit_grade
 python training/train.py --task fruit_variety
+python training/train.py --task ripeness       # uses Mango Fruits/ from this repository, no download
 ```
 
 A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run writes the model into
@@ -188,6 +203,8 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 - Training photos are **single leaves/fruits on plain backgrounds**. Photos of whole trees or cluttered
   backgrounds are less reliable, so the app tells users to photograph one leaf or fruit on a plain surface.
 - The fruit model grades visible skin quality; it cannot name specific fruit diseases (no such labels in the dataset).
+- Ripeness is judged from skin colour, and every ripeness photo was taken in the same white-paper setup, so the
+  98% test score is optimistic. Varieties that stay green when ripe can be rated less ripe than they are.
 - The variety model knows only 8 Pakistani varieties. Philippine varieties (Carabao, Pico, etc.) are not in the
   data, so the app presents the variety as a "closest match" only.
 - The model has no "not a mango" class. The confidence threshold (50%) catches many off-topic photos, but not all.
