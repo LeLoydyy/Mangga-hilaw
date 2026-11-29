@@ -608,3 +608,28 @@ html.lite .glass-dark, html.lite .header-glass, html.lite .tabbar, html.lite .se
 .gate-notice p { margin: 0 0 6px; font-size: var(--fs-small); color: var(--c-light-2); max-width: 30ch; }
 .gate-actions { display: grid; gap: 8px; width: min(100%, 18rem); }
 .gate-actions .btn { width: 100%; }
+
+/* Scan selection screen */
+.select-card { display: flex; align-items: center; gap: 14px; min-height: 96px; text-decoration: none; }
+.select-card img { width: 64px; height: 64px; flex: none; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .25)); }
+.select-card .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.select-card b { font-size: 1.125rem; }
+.select-card small { color: var(--c-text-2); font-size: var(--fs-small); line-height: 1.35; }
+.select-card .chev { width: 20px; height: 20px; color: var(--c-text-2); }
+
+/* Result: primary call to action, harvest readiness, recommendations */
+.btn.wide { display: flex; width: 100%; margin: 0 0 var(--sp-3); }
+.harvest-when { margin: 0 0 8px; }
+.harvest-eta {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: var(--r-sm); background: var(--card-inner); border: 1px solid rgb(255 255 255 / .8);
+}
+.harvest-eta span { font-size: var(--fs-small); color: var(--c-text-2); font-weight: 600; }
+.harvest-eta b { font-size: 1.25rem; }
+.harvest details { margin: 6px 0; }
+.harvest summary { cursor: pointer; font-weight: 700; padding: 8px 0; min-height: 44px; }
+.chem-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm);
+  background: #fff1cc; color: #4a3000; }
+.chem-note .ico { width: 18px; height: 18px; flex: none; color: #9a6400; margin-top: 2px; }
+.rec-head p.muted { margin: 0 0 6px; }
+.rec-head h1 { margin-bottom: 0; }

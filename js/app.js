@@ -1,11 +1,12 @@
 import { classify, heatmapImage, loadModel } from './classifier.js';
 import { cameraSupported, captureFrame, fileToImage, startCamera, stopCamera, thumbnail } from './camera.js';
 import { allScans, clearScans, deleteScan, getScan, saveScan } from './history.js';
-import { FRUIT_DISEASE, GRADE, LEAF, RIPENESS, STATUS_TEXT, VARIETY } from './knowledge.js';
+import {
+  CHEMICAL_NOTE, FRUIT_DISEASE, GRADE, HARVEST, LEAF, MATURITY_CHECKS, RIPENESS, SOURCES, STATUS_TEXT, VARIETY,
+} from './knowledge.js';
 import {
   cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, gateNotice, glassCard, icon,
-  loadingState, monitoringSummary, pct, recentScanItem, recommendedActionsCard, scanActionCard, scannerModeToggle,
-  segmented, symptomsCard,
+  listCard, loadingState, monitoringSummary, pct, recentScanItem, scanActionCard, scannerModeToggle, segmented, statusBadge,
 } from './ui.js';
 
 // Below this top-class probability the app refuses to give a diagnosis.
@@ -67,15 +68,6 @@ const scanItem = (s) => {
   return recentScanItem({ id: s.id, thumb: s.thumb, type: s.mode === 'leaf' ? 'Mango Leaf' : 'Mango Fruit', time: s.time, status: r.status, result: shortResult(s, r) });
 };
 
-// The Scan tab and the raised Scan button reopen the scanner in the last used mode.
-let lastMode = sessionStorage.getItem('scanMode') === 'fruit' ? 'fruit' : 'leaf';
-function rememberMode(mode) {
-  lastMode = mode;
-  sessionStorage.setItem('scanMode', mode);
-  document.querySelectorAll('[data-scan-link]').forEach((a) => a.setAttribute('href', `#scan/${mode}`));
-}
-rememberMode(lastMode);
-
 // ------------------------------------------------------------------ views
 const views = {};
 
@@ -112,9 +104,22 @@ views.home = async () => {
       </ul>`, 'tips')}`;
 };
 
+/** Scan selection screen (paper, Table III): choose fruit or leaf before the camera opens. */
+function scanSelection() {
+  const option = (mode, art, title, text) => `
+    <a class="card select-card" href="#scan/${mode}">
+      <img src="icons/${art}.svg" alt="" width="64" height="64">
+      <span class="grow"><b>${title}</b><small>${text}</small></span>${icon('chevron', 'chev')}
+    </a>`;
+  return `
+    <h1 class="page-title">What do you want to scan?</h1>
+    <p class="muted on-glass">Choose fruit or leaf, then photograph one fruit or one leaf.</p>
+    ${option('fruit', 'mango-art', 'Mango fruit', 'Healthy or diseased, possible disease, and harvest readiness')}
+    ${option('leaf', 'leaf-art', 'Mango leaf', 'Healthy or diseased, and the possible disease or pest')}`;
+}
+
 views.scan = async (mode) => {
-  mode = mode === 'fruit' || mode === 'leaf' ? mode : lastMode;
-  rememberMode(mode);
+  if (mode !== 'fruit' && mode !== 'leaf') return scanSelection();
   const live = cameraSupported();
   views.scan.mount = () => mountScan(mode, live);
   return `
@@ -122,8 +127,8 @@ views.scan = async (mode) => {
     ${cameraViewfinder(mode, live)}
     ${cameraControls(live)}
     <p class="hint">${mode === 'leaf'
-      ? 'Detects: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould, or Healthy.'
-      : 'Detects: Anthracnose, Bacterial Canker, Scab, Stem End Rot, or Healthy. Also tells the ripeness stage (hilaw to hinog) and grades quality (Extra Class, Class I, Class II).'}</p>`;
+      ? 'Detects: Anthracnose, Bacterial black spot, Cutting weevil, Die back, Gall midge, Powdery mildew, Sooty mold, or Healthy.'
+      : 'Detects: Anthracnose, Bacterial black spot, Scab, Stem-end rot, or Healthy. Also estimates harvest readiness from the maturity stage and grades quality.'}</p>`;
 };
 
 // The variety model (8 Pakistani varieties only) is not run: it cannot recognise Philippine varieties.
@@ -196,6 +201,7 @@ async function mountScan(mode, live) {
   async function analyze(source, scanMode = mode, skipCheck = false) {
     if (working) return; // ignore extra taps while a photo is being processed
     working = true;
+    const started = performance.now();
     try {
       setBusy('Analyzing…');
       await modelsReady;
@@ -212,6 +218,7 @@ async function mountScan(mode, live) {
       const scan = {
         mode: scanMode,
         time: Date.now(),
+        ms: Math.round(performance.now() - started), // response time: preprocessing + classification
         thumb: thumbnail(source, 160),
         image: thumbnail(source, 720),
         // Heatmap of the main result: the leaf or fruit diagnosis.
@@ -261,21 +268,20 @@ views.result = async (id) => {
   let body = '';
 
   if (r.status === 'unsure') {
-    body += glassCard(`${cardTitle("We couldn't identify this clearly", 'warn', 'warn')}
-      <p>The AI's best guess is only ${pct(r.top.prob)} confident. This can happen when the photo is blurry,
-      the background is busy, or the image is not a mango ${what}.</p>
-      <ul class="pretty-list"><li>Retake with one ${what} on a plain background.</li><li>Move closer and use good daylight.</li></ul>`, 'warn-card');
+    body += glassCard(`${cardTitle('Uncertain result', 'warn', 'warn')}
+      <p>The AI's best guess is only ${pct(r.top.prob)} confident. Capture a clearer image or seek assistance from an agricultural specialist.</p>
+      <ul class="pretty-list"><li>Photograph one ${what} on a plain, light background.</li><li>Move closer and use good daylight; avoid blur and shadows.</li></ul>`, 'warn-card');
   } else {
-    if (info.symptoms?.length) body += symptomsCard(info.symptoms);
-    if (info.actions?.length) {
-      body += recommendedActionsCard(info.actions, info.status !== 'healthy'
-        ? '<p class="muted small">For pesticide choice and dosage, consult your local agriculturist or Department of Agriculture office.</p>' : '');
-    }
-    body += glassCard(`${cardTitle('About this result', 'info', 'mango')}<p>${esc(info.summary)}</p>
-      ${info.cause ? `<p class="muted"><b>Cause:</b> ${esc(info.cause)}</p>` : ''}`);
+    body += glassCard(`${cardTitle('Condition description', 'info', 'mango')}
+      <p>${esc(info.summary)}</p>
+      ${info.cause ? `<p class="muted"><b>Cause:</b> ${esc(info.cause)}</p>` : ''}
+      ${info.symptoms?.length ? `<h3>Signs to look for</h3><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`);
   }
 
-  if (scan.ripeness) body += ripenessCard(scan.ripeness);
+  if (scan.ripeness) body += harvestCard(scan.ripeness);
+
+  body += `<a class="btn primary wide" href="#recommend/${scan.id}">${icon('clipboard')} ${r.status === 'unsure' ? 'What to do next' : 'View recommendations'}</a>`;
+
   if (scan.disease) body += gradeCard(scan.grade);
 
   if (scan.heat) {
@@ -310,13 +316,70 @@ views.result = async (id) => {
       statusText: STATUS_TEXT[r.status],
       title: r.title,
       prob: r.top.prob,
-      note: `<p class="muted small meta">${scan.mode === 'leaf' ? 'Leaf' : 'Fruit'} scan · ${esc(new Date(scan.time).toLocaleString())}.
+      note: `<p class="muted small meta">${scan.mode === 'leaf' ? 'Leaf' : 'Fruit'} scan · ${esc(new Date(scan.time).toLocaleString())}${
+        scan.ms ? ` · analyzed in ${(scan.ms / 1000).toFixed(1)} s on this device` : ''}.
         Confidence is the model's own score, not a guarantee.</p>`,
     })}
     ${body}
     <div class="btn-row">
-      <a class="btn primary" href="#scan/${scan.mode}">${icon('scan')} Scan again</a>
+      <a class="btn glass-dark" href="#scan/${scan.mode}">${icon('scan')} Scan again</a>
       <button class="btn glass-dark" type="button" data-delete="${scan.id}">${icon('trash')} Delete</button>
+    </div>`;
+};
+
+/** Recommendations screen (paper: FR6, Table III, Fig. 5 "Recommendation View"). */
+views.recommend = async (id) => {
+  const scan = await getScan(Number(id));
+  if (!scan) return emptyState({ ic: 'question', text: 'Scan not found.', action: '<a class="btn primary" href="#home">Go home</a>' });
+  const r = interpret(scan);
+  const info = r.info;
+  const what = scan.mode === 'leaf' ? 'leaf' : 'fruit';
+  let body = '';
+
+  if (r.status === 'unsure') {
+    body += glassCard(`${cardTitle('Uncertain result', 'warn', 'warn')}
+      <p>Capture a clearer image or seek assistance.</p>
+      <ul class="pretty-list">
+        <li>Photograph one ${what} filling most of the frame, on a plain, light background, in daylight.</li>
+        <li>If the problem looks serious or spreads, show the ${what} to your Municipal Agriculture Office or an agricultural technician.</li>
+      </ul>`, 'warn-card');
+  } else if (info.status === 'healthy') {
+    if (info.tips?.length) body += listCard({ title: 'Maintenance tips', ic: 'leaf', tone: 'ok', items: info.tips });
+    if (info.prevention?.length) body += listCard({ title: 'Preventive measures', ic: 'check', tone: 'ok', items: info.prevention });
+  } else {
+    if (info.prevention?.length) body += listCard({ title: 'Preventive measures', ic: 'check', tone: 'ok', items: info.prevention });
+    if (info.actions?.length) {
+      body += listCard({
+        title: 'Tips and suggested actions', ic: 'clipboard', tone: 'mango', items: info.actions, ordered: true,
+        footer: `<p class="chem-note small">${icon('warn')} ${esc(CHEMICAL_NOTE)}</p>`,
+      });
+    }
+    if (!info.prevention && !info.actions) body += glassCard(`<p>${esc(info.summary || '')}</p>`); // old grade-only scans
+  }
+
+  if (scan.ripeness && scan.ripeness[0].prob >= UNSURE) {
+    const h = HARVEST[scan.ripeness[0].label];
+    if (h) body += glassCard(`${cardTitle('Harvest', 'mango', 'mango')}<p><b>${esc(h.when)}.</b> ${esc(h.message)}</p>`);
+  }
+
+  if (r.status !== 'unsure' && info.sources?.length) {
+    body += glassCard(`${cardTitle('Sources', 'doc')}
+      <ul class="pretty-list small">${info.sources.map((k) => `<li>${esc(SOURCES[k] || k)}</li>`).join('')}</ul>
+      <p class="muted small">These recommendations are for information only, may not cover every situation, and should be
+      confirmed with agricultural specialists. AgriVision is a supplementary decision-support tool, not a replacement for
+      professional diagnosis.</p>`);
+  }
+
+  return `
+    <section class="result-head ${r.status} rec-head">
+      <p class="muted small">Recommendations for this ${what}</p>
+      <div class="result-status">${statusBadge(r.status, STATUS_TEXT[r.status], true)}</div>
+      <h1>${esc(r.status === 'unsure' ? 'Uncertain result' : info.name)}</h1>
+    </section>
+    ${body}
+    <div class="btn-row">
+      <a class="btn glass-dark" href="#result/${scan.id}">${icon('back')} Back to result</a>
+      <a class="btn primary" href="#scan/${scan.mode}">${icon('scan')} Scan again</a>
     </div>`;
 };
 
@@ -337,23 +400,29 @@ function gradeCard(preds) {
 const RIPENESS_ORDER = Object.keys(RIPENESS);
 const ripeName = (l) => (RIPENESS[l] ? `${RIPENESS[l].name} (${RIPENESS[l].local})` : l);
 
-function ripenessCard(preds) {
+/** Harvest readiness (paper: FR7, Table V), from the predicted maturity stage. */
+function harvestCard(preds) {
   const top = preds[0];
-  const info = RIPENESS[top.label];
+  const sure = top.prob >= UNSURE;
+  const h = HARVEST[top.label];
   const steps = RIPENESS_ORDER.map((k) => {
-    const on = k === top.label && top.prob >= UNSURE;
+    const on = sure && k === top.label;
     return `<li class="${on ? 'on' : ''}"${on ? ' aria-current="step"' : ''}>${esc(RIPENESS[k].local)}</li>`;
   }).join('');
-  const head = top.prob < UNSURE
-    ? `<p><b>Not sure</b> · best guess ${esc(ripeName(top.label))}, ${pct(top.prob)}</p>
-      <p class="muted small">Retake the photo with one fruit on a plain, light background in daylight.</p>`
-    : `<p><b>${top.prob < CONFIDENT ? 'Likely ' : ''}${esc(ripeName(top.label))}</b> · ${pct(top.prob)}</p>
-      ${info ? `<p>${esc(info.summary)}</p><p class="muted">${esc(info.advice)}</p>` : ''}`;
-  return glassCard(`${cardTitle('Ripeness', 'mango', 'mango')}
-    <ol class="ripe-scale" aria-label="Ripeness scale from unripe to ripe">${steps}</ol>
+  const head = !sure || !h
+    ? `<p class="harvest-when">${statusBadge('unsure', 'Uncertain result', true)}</p>
+      <p>Capture a clearer image or seek assistance. Best guess: ${esc(ripeName(top.label))}, ${pct(top.prob)}.</p>`
+    : `<p class="harvest-when">${statusBadge(h.status, h.when, true)}</p>
+      <div class="harvest-eta"><span>Estimated time until harvest</span><b>${esc(h.eta)}</b></div>
+      <p>${esc(h.message)}</p>
+      <p class="muted small">Maturity stage: <b>${esc(h.stage)}</b> · skin colour ${esc(ripeName(top.label))}, ${pct(top.prob)}</p>`;
+  return glassCard(`${cardTitle('Harvest readiness', 'mango', 'mango')}
     ${head}
-    ${barList(preds, ripeName, 2)}
-    <p class="muted small">Judged from skin colour. Some varieties stay green when ripe, so also check softness and smell.</p>`);
+    <ol class="ripe-scale" aria-label="Maturity stages from unripe to ripe">${steps}</ol>
+    <details><summary>How to confirm the fruit is mature (BAFS)</summary>
+      <ul class="pretty-list small">${MATURITY_CHECKS.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>
+    <p class="muted small">Approximate: judged from skin colour only. Variety, weather and orchard practices also affect
+    maturity. To be validated by agricultural specialists.</p>`, 'harvest');
 }
 
 views.history = async (filter = 'all') => {
@@ -470,21 +539,34 @@ function datasetCard(d, m) {
 }
 
 views.about = async () => `
-  <h1 class="page-title">About Agrivision</h1>
-  ${glassCard(`${cardTitle('Mango Fruit and Leaf Health Monitoring System', 'mango', 'mango')}
-    <p>A mobile web app that helps mango growers check the health of leaves and fruits with a phone camera.</p>`)}
+  <h1 class="page-title">About AgriVision</h1>
+  ${glassCard(`${cardTitle('AgriVision: Mango Fruit and Leaf Health Monitoring System', 'mango', 'mango')}
+    <p>A mobile application that lets you scan a mango fruit or leaf and uses AI-based image classification to tell whether
+    it is healthy or diseased. When a disease is detected it shows the possible disease with tips, preventive measures and
+    suggested treatment actions; when healthy, maintenance tips. For fruits it also estimates harvest readiness.</p>
+    <p class="muted small">For anyone who takes care of mango trees: farmers, growers, home gardeners and students.</p>`)}
   ${glassCard(`${cardTitle('How it works', 'info', 'mango')}<ol class="pretty-list">
-    <li>You take or upload a photo of a mango leaf or fruit.</li>
-    <li>A MobileNetV3 neural network, fine-tuned on mango photo datasets, runs <b>directly on your phone</b> (ONNX Runtime Web).</li>
-    <li>The app shows the most likely condition, its confidence, and recommended actions.</li>
-    <li>Results are saved in your on-device history for monitoring over time.</li></ol>`)}
+    <li><b>Input:</b> a photo of a mango fruit or leaf, captured with the camera or chosen from the gallery.</li>
+    <li><b>Image preprocessing:</b> the photo is resized and normalized on your phone.</li>
+    <li><b>AI classification:</b> MobileNetV3 models (ONNX Runtime Web) check that it is a mango, then predict the health
+      condition and, for fruits, the maturity stage. Photos never leave your phone.</li>
+    <li><b>Recommendation component:</b> the result is matched with condition information, preventive measures, tips and
+      suggested actions (based on BAFS and NHB guidance), and the maturity stage with a harvest estimate.</li>
+    <li><b>Output:</b> the possible condition, its description, recommendations and, for fruits, harvest readiness. Scans are
+      kept in your on-device history.</li></ol>`)}
   ${glassCard(`${cardTitle('Limitations', 'warn', 'warn')}<ul class="pretty-list">
     <li>Leaf images in the training set are single leaves on plain backgrounds; photos of whole trees are not supported.</li>
-    <li>The fruit disease model knows 4 diseases (Anthracnose, Bacterial Canker, Scab, Stem End Rot). Other fruit problems may be shown as the closest of these.</li>
+    <li>Supports mango fruits and leaves only. Fruit: Anthracnose, Bacterial black spot, Scab, Stem-end rot. Leaf: Anthracnose,
+      Bacterial black spot, Cutting weevil, Die back, Gall midge, Powdery mildew, Sooty mold. Other problems may be shown as
+      the closest of these.</li>
     <li>Fruit photos in the training sets are single fruits on plain backgrounds, mostly from India and Pakistan.</li>
     <li>Variety is not identified: the only variety dataset has 8 Pakistani varieties, not Carabao, Pico or other local ones.</li>
     <li>Ripeness is judged from skin colour only. Varieties that stay green when ripe can be rated less ripe than they are.</li>
-    <li>Results are decision support, not a replacement for an agriculturist's diagnosis.</li></ul>`)}`;
+    <li>Accuracy can be affected by lighting, camera quality, image orientation and clarity.</li>
+    <li>The harvest estimate is approximate: variety, weather and orchard practices also affect maturity.</li>
+    <li>No laboratory, soil or chemical testing is done. Recommendations are for information only and should be confirmed
+      with agricultural specialists before chemical treatments are applied.</li>
+    <li>AgriVision gives a preliminary assessment and does not replace professional diagnosis by agricultural specialists.</li></ul>`)}`;
 
 // ------------------------------------------------------------------ router
 const TOP = new Set(['home', 'scan', 'history', 'datasets']);
