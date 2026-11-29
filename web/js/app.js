@@ -12,6 +12,11 @@ import {
 const UNSURE = 0.5;
 // Between UNSURE and this value the diagnosis is phrased as "likely".
 const CONFIDENT = 0.75;
+// The fruit-disease model was trained only on close-ups on white backgrounds. On 203 healthy
+// carabao mangoes photographed at home it named a disease for 40% at the 50% cutoff, 4% at 75%,
+// while on its own test photos it still answers 88% of the time (96% correct) at 75%.
+const FRUIT_DISEASE_UNSURE = 0.75;
+const FRUIT_DISEASE_CONFIDENT = 0.85;
 
 const $view = document.getElementById('view');
 
@@ -35,8 +40,8 @@ function interpret(scan) {
   if (scan.disease) {
     const top = scan.disease[0];
     const info = FRUIT_DISEASE[top.label] || { name: top.label, status: 'disease', summary: '' };
-    if (top.prob < UNSURE) return { status: 'unsure', title: 'Not sure', top, info };
-    return { status: info.status, title: (top.prob < CONFIDENT ? 'Likely ' : '') + info.name, top, info };
+    if (top.prob < FRUIT_DISEASE_UNSURE) return { status: 'unsure', title: 'Not sure', top, info };
+    return { status: info.status, title: (top.prob < FRUIT_DISEASE_CONFIDENT ? 'Likely ' : '') + info.name, top, info };
   }
   // Fruit scans saved before the fruit-disease model existed: the quality grade is the result.
   const top = scan.grade[0];

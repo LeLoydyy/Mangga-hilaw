@@ -79,12 +79,12 @@ def evaluate(task: str) -> list[str] | None:
             wrong.append(line)
 
     y_true, y_pred, conf = map(np.array, (y_true, y_pred, conf))
-    sure = conf >= 0.5  # same "unsure" threshold as the app
+    sure = conf >= (0.75 if task == "fruit_disease" else 0.5)  # same "unsure" thresholds as web/js/app.js
     present = sorted(set(y_true))
     lines = [f"## {task}", "",
              f"- Photos: {len(files)}",
              f"- Accuracy: **{(y_true == y_pred).mean():.1%}**",
-             f"- App shows a diagnosis (confidence >= 50%) for {sure.mean():.0%} of photos; "
+             f"- App shows a diagnosis (above its 'not sure' cutoff) for {sure.mean():.0%} of photos; "
              f"accuracy on those: {(y_true[sure] == y_pred[sure]).mean() if sure.any() else float('nan'):.1%}",
              "", "| Class | Photos | Correct |", "|---|---:|---:|"]
     for c in present:

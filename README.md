@@ -94,6 +94,23 @@ Fruit disease: Bacterial Canker is the weakest class (76% recall); most misses a
 spots on green fruit. Fruit grading (86.7%) is the hardest task: Class I vs Extra Class depends on small marks, and even
 human graders disagree on borderline fruit.
 
+### Check on Philippine mangoes photographed at home (fruit disease)
+
+The fruit-disease model was also run on 226 carabao mangoes from the
+[Defect Detection Thesis](https://universe.roboflow.com/shiloh-tucxz/defect-detection-thesis-ethw3) dataset
+(CC BY 4.0): the uploaders' own phone photos on plates, stoves and in crates, one fruit per photo, cropped to the
+labelled box. Labels there are "Defective / Not Defective" by another student team, not verified by an
+agriculturist, so this is a rough check and not the field test.
+
+| Confidence cutoff for a result | Healthy (not defective) fruit given a disease name | MangoDHDS test photos still given a result | Accuracy of those |
+|---|---:|---:|---:|
+| 50% | 40% | 99% | 94% |
+| **75% (used by the app)** | **4%** | **88%** | **96%** |
+
+At home the model almost never recognised a healthy mango (MangoDHDS is all close-ups on white). The app
+therefore names a fruit disease only at 75% confidence or more, and otherwise asks for a retake on a plain
+background. Real-world fruit-disease accuracy needs local training photos; see the field test below.
+
 ### Where the model looks (Grad-CAM heatmaps)
 
 Every model also outputs a **Grad-CAM heatmap**: a map of which parts of the photo pushed the model
@@ -207,7 +224,8 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 
 - Training photos are **single leaves/fruits on plain backgrounds**. Photos of whole trees or cluttered
   backgrounds are less reliable, so the app tells users to photograph one leaf or fruit on a plain surface.
-- The fruit disease model knows 4 diseases from Indian mangoes photographed close-up on white backgrounds. Other
+- The fruit disease model knows 4 diseases from Indian mangoes photographed close-up on white backgrounds, and
+  does poorly on everyday photos (see the check on Philippine mangoes above), so it only answers above 75% confidence. Other
   problems (bruises, sunburn, fruit fly damage) may be reported as the closest of these. Anthracnose and Stem End
   Rot photos are mostly ripe yellow fruit while Scab and Bacterial Canker are mostly green, so the model may partly
   use skin colour; the field test shows how much this matters.
