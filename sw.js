@@ -1,6 +1,8 @@
-// Offline support: the app shell is precached on install; models, runtime files and data
-// are cached the first time they are fetched. Bump VERSION whenever files change.
-const VERSION = 'agrivision-v3';
+// Offline support: the app shell is precached on install. Models, the AI runtime and the
+// Datasets page files are downloaded in the background once the app has loaded (see
+// OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
+// Bump VERSION whenever files change.
+const VERSION = 'agrivision-v4';
 
 const SHELL = [
   './',
@@ -12,10 +14,47 @@ const SHELL = [
   'js/camera.js',
   'js/history.js',
   'js/knowledge.js',
+  'js/ui.js',
   'icons/icon.svg',
+  'icons/mango-art.svg',
+  'icons/leaf-art.svg',
   'icons/icon-192.png',
   'vendor/ort/ort.wasm.min.js',
 ];
+
+// Everything a scan or the Datasets page needs, about 80 MB. Not part of install, so a slow
+// connection never blocks the app from installing; app.js asks for it when the phone is not
+// on mobile data or data saver.
+const TASKS = ['leaf', 'fruit_grade', 'fruit_variety', 'ripeness'];
+const OFFLINE_EXTRAS = [
+  'vendor/ort/ort-wasm-simd-threaded.mjs',
+  'vendor/ort/ort-wasm-simd-threaded.wasm',
+  ...TASKS.flatMap((t) => ['labels.json', 'metrics.json', 'model.onnx'].map((f) => `models/${t}/${f}`)),
+  'data/datasets.json',
+  ...TASKS.map((t) => `data/heatmaps/${t}.jpg`),
+  'icons/icon-512.png',
+];
+
+/** Downloads the missing extras one by one (resumes where it stopped on the next app load). */
+async function cacheExtras(client) {
+  const cache = await caches.open(VERSION);
+  let failed = 0;
+  for (const path of OFFLINE_EXTRAS) {
+    const req = new Request(path);
+    if (await cache.match(req, { ignoreSearch: true })) continue;
+    try {
+      const res = await fetch(req);
+      if (res.ok) await cache.put(req, res); else failed++;
+    } catch {
+      failed++;
+    }
+  }
+  client?.postMessage({ type: 'offline-ready', failed });
+}
+
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'cache-models') e.waitUntil(cacheExtras(e.source));
+});
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

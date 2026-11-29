@@ -156,6 +156,37 @@ export const GRADE = {
   },
 };
 
+// Ripeness stages, in order from least to most ripe. Keys match web/models/ripeness/labels.json.
+// The training photos are single mangoes on white paper; "Early ripe" and "Partly ripe"
+// are a reading of the dataset's file-name codes (ER, PR). Ripening times are typical values
+// at room temperature and vary with variety and weather.
+export const RIPENESS = {
+  Unripe: {
+    name: 'Unripe',
+    local: 'Hilaw',
+    summary: 'Deep green skin with no yellowing. Firm and sour: good for green-mango dishes, pickles (burong mangga) and eating with bagoong.',
+    advice: 'If you want ripe fruit, store at room temperature away from sunlight. Mature green mangoes usually ripen within about a week.',
+  },
+  Early_ripe: {
+    name: 'Early ripe',
+    local: 'Manibalang',
+    summary: 'Mostly green with the first yellow tint. The fruit has started to ripen but is still firm and tart.',
+    advice: 'Good stage for harvesting and transport to market: it handles bruising well and ripens in a few days.',
+  },
+  Partly_ripe: {
+    name: 'Partly ripe',
+    local: 'Halos hinog',
+    summary: 'Yellow-green skin, softening. Sweetness is developing.',
+    advice: 'Will be fully ripe in 1 to 3 days at room temperature. Sell or use soon, and handle gently.',
+  },
+  Ripe: {
+    name: 'Ripe',
+    local: 'Hinog',
+    summary: 'Mostly yellow skin, sweet and soft. Ready to eat.',
+    advice: 'Eat or sell within 2 to 3 days. Refrigerate to slow further ripening; over-ripe fruit bruises and rots quickly.',
+  },
+};
+
 export const VARIETY = {
   'Anwar Ratool': 'Small, very sweet Pakistani mango with fiberless flesh.',
   'Chaunsa (Black)': 'Late-season Chaunsa with darker skin and rich aroma.',
@@ -170,7 +201,7 @@ export const VARIETY = {
 export const STATUS_TEXT = {
   healthy: 'Healthy',
   warn: 'Minor issues',
-  disease: 'Disease detected',
+  disease: 'Disease',
   pest: 'Pest damage',
   unsure: 'Not sure',
 };

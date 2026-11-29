@@ -1,7 +1,12 @@
 import { classify, heatmapImage, loadModel } from './classifier.js';
 import { cameraSupported, captureFrame, fileToImage, startCamera, stopCamera, thumbnail } from './camera.js';
 import { allScans, clearScans, deleteScan, getScan, saveScan } from './history.js';
-import { GRADE, LEAF, STATUS_TEXT, VARIETY } from './knowledge.js';
+import { GRADE, LEAF, RIPENESS, STATUS_TEXT, VARIETY } from './knowledge.js';
+import {
+  cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, glassCard, icon,
+  loadingState, monitoringSummary, pct, recentScanItem, recommendedActionsCard, scanActionCard, scannerModeToggle,
+  segmented, symptomsCard,
+} from './ui.js';
 
 // Below this top-class probability the app refuses to give a diagnosis.
 const UNSURE = 0.5;
@@ -9,10 +14,6 @@ const UNSURE = 0.5;
 const CONFIDENT = 0.75;
 
 const $view = document.getElementById('view');
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const pct = (p) => `${(p * 100).toFixed(p >= 0.995 || p < 0.005 ? 0 : 1)}%`;
-const icon = (id) => `<svg class="ico"><use href="#i-${id}"/></svg>`;
-const fmtDate = (t) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -37,6 +38,27 @@ function interpret(scan) {
   return { status: info.status, title: `${top.prob < CONFIDENT ? 'Likely ' : ''}${info.label} (${info.name})`, top, info };
 }
 
+/** Short result text for list badges: "Healthy", "Anthracnose", "Class I", "Not sure". */
+function shortResult(scan, r) {
+  if (r.status === 'unsure') return 'Not sure';
+  if (scan.mode === 'leaf') return r.top.label === 'Healthy' ? 'Healthy' : r.info.name;
+  return r.info.name;
+}
+
+const scanItem = (s) => {
+  const r = interpret(s);
+  return recentScanItem({ id: s.id, thumb: s.thumb, type: s.mode === 'leaf' ? 'Mango Leaf' : 'Mango Fruit', time: s.time, status: r.status, result: shortResult(s, r) });
+};
+
+// The Scan tab and the raised Scan button reopen the scanner in the last used mode.
+let lastMode = sessionStorage.getItem('scanMode') === 'fruit' ? 'fruit' : 'leaf';
+function rememberMode(mode) {
+  lastMode = mode;
+  sessionStorage.setItem('scanMode', mode);
+  document.querySelectorAll('[data-scan-link]').forEach((a) => a.setAttribute('href', `#scan/${mode}`));
+}
+rememberMode(lastMode);
+
 // ------------------------------------------------------------------ views
 const views = {};
 
@@ -50,89 +72,81 @@ views.home = async () => {
   }
   return `
     <section class="hero">
-      <h1>Check your mango's health in seconds</h1>
-      <p>Take a photo of a mango <b>leaf</b> or <b>fruit</b>. The AI runs on your phone and works offline.</p>
+      <div class="hero-text">
+        <h1>Check your mango's health in seconds</h1>
+        <p>Photograph a mango leaf or fruit. The AI runs on your phone, even offline.</p>
+      </div>
+      <img class="hero-art" src="icons/mango-art.svg" alt="" width="150" height="150">
     </section>
     <div class="scan-cards">
-      <a class="scan-card leaf" href="#scan/leaf">${icon('leaf')}<b>Scan a leaf</b><span>Detects 7 diseases & pests</span></a>
-      <a class="scan-card fruit" href="#scan/fruit">${icon('mango')}<b>Scan a fruit</b><span>Grades quality & defects</span></a>
+      ${scanActionCard({ href: '#scan/leaf', art: 'icons/leaf-art.svg', label: 'Scan a leaf', cls: 'leaf' })}
+      ${scanActionCard({ href: '#scan/fruit', art: 'icons/mango-art.svg', label: 'Scan a fruit', cls: 'fruit' })}
     </div>
-    <section class="card">
-      <h2>Monitoring summary</h2>
-      <div class="stats">
-        <div><b>${scans.length}</b><span>Total scans</span></div>
-        <div class="ok"><b>${counts.healthy}</b><span>Healthy</span></div>
-        <div class="bad"><b>${counts.issues}</b><span>With issues</span></div>
-      </div>
-    </section>
-    ${scans.length ? `<section class="card"><div class="row-between"><h2>Recent scans</h2><a href="#history">See all</a></div>
-      <ul class="scan-list">${scans.slice(0, 3).map(scanRow).join('')}</ul></section>` : ''}
-    <section class="card tips">
-      <h2>Tips for accurate results</h2>
-      <ul>
+    ${monitoringSummary({ total: scans.length, ...counts })}
+    ${scans.length
+      ? glassCard(`<div class="row-between">${cardTitle('Recent scans')}<a class="see-all" href="#history">See all ${icon('chevron')}</a></div>
+          <ul class="scan-list">${scans.slice(0, 3).map(scanItem).join('')}</ul>`, 'recent')
+      : emptyState({ ic: 'scan', text: 'No scans yet. Take your first photo of a mango leaf or fruit to start monitoring.', action: '<a class="btn primary" href="#scan/leaf">Start scanning</a>' })}
+    ${glassCard(`${cardTitle('Tips for accurate results', 'info', 'mango')}
+      <ul class="pretty-list">
         <li>Photograph <b>one</b> leaf or fruit, filling most of the frame.</li>
         <li>Use a <b>plain, light background</b> (paper, table). The models were trained this way.</li>
         <li>Use daylight; avoid blur, shadows and flash glare.</li>
-      </ul>
-    </section>`;
+      </ul>`, 'tips')}`;
 };
 
-function scanRow(s) {
-  const r = interpret(s);
-  return `<li><a href="#result/${s.id}">
-    <img src="${s.thumb}" alt="" loading="lazy">
-    <span class="grow"><b>${esc(r.title)}</b><small>${s.mode === 'leaf' ? 'Leaf' : 'Fruit'} · ${fmtDate(s.time)}</small></span>
-    <span class="badge ${r.status}">${STATUS_TEXT[r.status]}</span></a></li>`;
-}
-
-views.scan = async (mode = 'leaf') => {
-  mode = mode === 'fruit' ? 'fruit' : 'leaf';
+views.scan = async (mode) => {
+  mode = mode === 'fruit' || mode === 'leaf' ? mode : lastMode;
+  rememberMode(mode);
   const live = cameraSupported();
   views.scan.mount = () => mountScan(mode, live);
   return `
-    <div class="segmented" role="tablist">
-      <a href="#scan/leaf" role="tab" aria-selected="${mode === 'leaf'}">${icon('leaf')} Leaf</a>
-      <a href="#scan/fruit" role="tab" aria-selected="${mode === 'fruit'}">${icon('mango')} Fruit</a>
-    </div>
-    <div class="viewfinder ${live ? '' : 'nocam'}">
-      ${live ? '<video id="video" playsinline muted></video>' : ''}
-      <div class="guide"><span>Place the ${mode} inside the frame</span></div>
-      ${live ? '' : `<div class="nocam-msg">${icon('camera')}<p>Tap <b>Take photo</b> to open your camera.</p></div>`}
-      <div class="busy" id="busy" hidden><div class="spinner"></div><p id="busyText">Loading AI model…</p></div>
-    </div>
-    <div class="scan-actions">
-      <label class="btn ghost">${icon('image')} Gallery<input type="file" accept="image/*" id="pick" hidden></label>
-      ${live
-        ? '<button class="shutter" id="shutter" aria-label="Capture photo"></button>'
-        : `<label class="btn primary">${icon('camera')} Take photo<input type="file" accept="image/*" capture="environment" id="snap" hidden></label>`}
-      <span class="spacer"></span>
-    </div>
+    ${scannerModeToggle(mode)}
+    ${cameraViewfinder(mode, live)}
+    ${cameraControls(live)}
     <p class="hint">${mode === 'leaf'
       ? 'Detects: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould, or Healthy.'
-      : 'Grades the fruit as Extra Class, Class I or Class II based on visible skin defects, and suggests the closest variety.'}</p>`;
+      : 'Tells the ripeness stage (hilaw to hinog), grades the fruit as Extra Class, Class I or Class II based on visible skin defects, and suggests the closest variety.'}</p>`;
 };
 
 async function mountScan(mode, live) {
-  const tasks = mode === 'leaf' ? ['leaf'] : ['fruit_grade', 'fruit_variety'];
+  const tasks = mode === 'leaf' ? ['leaf'] : ['fruit_grade', 'fruit_variety', 'ripeness'];
   const busy = document.getElementById('busy');
   const busyText = document.getElementById('busyText');
-  const setBusy = (text) => { busy.hidden = !text; if (text) busyText.textContent = text; };
+  const controls = [...document.querySelectorAll('#shutter, #pick, #snap')];
+  let working = false;
+  const setBusy = (text) => {
+    busy.hidden = !text;
+    if (text) busyText.textContent = text;
+    controls.forEach((c) => { c.disabled = !!text; });
+  };
 
   const modelsReady = Promise.all(tasks.map(loadModel));
   modelsReady.catch((e) => toast(`Could not load the AI model: ${e.message}`));
 
   const video = document.getElementById('video');
+  const showCameraProblem = (text) => {
+    document.getElementById('viewfinder')?.classList.add('nocam');
+    const msg = document.getElementById('nocamMsg');
+    if (msg) { msg.hidden = false; document.getElementById('nocamText').textContent = text; }
+  };
   if (live) {
     startCamera(video).catch((e) => {
-      toast(e.name === 'NotAllowedError' ? 'Camera permission denied. You can still use Gallery.' : `Camera unavailable: ${e.message}`);
+      const denied = e.name === 'NotAllowedError';
+      showCameraProblem(denied
+        ? 'Camera permission was denied. Allow camera access in your browser settings, or use Gallery.'
+        : 'The camera is not available on this device. Use Gallery to pick a photo.');
+      toast(denied ? 'Camera permission denied. You can still use Gallery.' : `Camera unavailable: ${e.message}`);
     });
   }
 
   async function analyze(source) {
+    if (working) return; // ignore extra taps while a photo is being processed
+    working = true;
     try {
       setBusy('Analyzing…');
       await modelsReady;
-      const [first, second] = await Promise.all(tasks.map((t) => classify(t, source)));
+      const [first, second, third] = await Promise.all(tasks.map((t) => classify(t, source)));
       const scan = {
         mode,
         time: Date.now(),
@@ -140,7 +154,7 @@ async function mountScan(mode, live) {
         image: thumbnail(source, 720),
         // Heatmap of the main result: the leaf diagnosis, or the fruit's quality grade.
         heat: heatmapImage(source, first.cam),
-        ...(mode === 'leaf' ? { leaf: first.preds } : { grade: first.preds, variety: second.preds }),
+        ...(mode === 'leaf' ? { leaf: first.preds } : { grade: first.preds, variety: second.preds, ripeness: third.preds }),
       };
       scan.id = await saveScan(scan);
       location.hash = `#result/${scan.id}`;
@@ -148,10 +162,12 @@ async function mountScan(mode, live) {
       console.error(e);
       toast(`Analysis failed: ${e.message}`);
       setBusy('');
+      working = false;
     }
   }
 
   document.getElementById('shutter')?.addEventListener('click', () => {
+    if (working) return;
     if (!video?.videoWidth) return toast('Camera is not ready yet.');
     const frame = captureFrame(video);
     stopCamera();
@@ -160,7 +176,8 @@ async function mountScan(mode, live) {
   for (const id of ['pick', 'snap']) {
     document.getElementById(id)?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
-      if (!file) return;
+      e.target.value = ''; // allow picking the same photo again
+      if (!file || working) return;
       try { stopCamera(); analyze(await fileToImage(file)); } catch (err) { toast(err.message); }
     });
   }
@@ -169,91 +186,156 @@ async function mountScan(mode, live) {
 function barList(preds, nameOf, n = 3) {
   return `<ul class="bars">${preds.slice(0, n).map((p) => `
     <li><span>${esc(nameOf(p.label))}</span><b>${pct(p.prob)}</b>
-    <i style="--w:${(p.prob * 100).toFixed(1)}%"></i></li>`).join('')}</ul>`;
+    <i aria-hidden="true" style="--w:${(p.prob * 100).toFixed(1)}%"></i></li>`).join('')}</ul>`;
 }
 
 views.result = async (id) => {
   const scan = await getScan(Number(id));
-  if (!scan) return `<div class="empty"><p>Scan not found.</p><a class="btn primary" href="#home">Go home</a></div>`;
+  if (!scan) return emptyState({ ic: 'question', text: 'Scan not found.', action: '<a class="btn primary" href="#home">Go home</a>' });
   const r = interpret(scan);
   const info = r.info;
+  const what = scan.mode === 'leaf' ? 'leaf' : 'fruit';
   let body = '';
 
   if (r.status === 'unsure') {
-    body += `<section class="card warn-card"><h2>We couldn't identify this clearly</h2>
+    body += glassCard(`${cardTitle("We couldn't identify this clearly", 'warn', 'warn')}
       <p>The AI's best guess is only ${pct(r.top.prob)} confident. This can happen when the photo is blurry,
-      the background is busy, or the image is not a mango ${scan.mode}.</p>
-      <ul><li>Retake with one ${scan.mode} on a plain background.</li><li>Move closer and use good daylight.</li></ul></section>`;
+      the background is busy, or the image is not a mango ${what}.</p>
+      <ul class="pretty-list"><li>Retake with one ${what} on a plain background.</li><li>Move closer and use good daylight.</li></ul>`, 'warn-card');
   } else {
-    body += `<section class="card"><h2>About this result</h2><p>${esc(info.summary)}</p>
-      ${info.cause ? `<p class="muted"><b>Cause:</b> ${esc(info.cause)}</p>` : ''}</section>`;
-    if (info.symptoms?.length) body += `<section class="card"><h2>Signs to look for</h2><ul>${info.symptoms.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>`;
-    if (info.actions?.length) body += `<section class="card"><h2>What to do</h2><ol>${info.actions.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      ${info.status !== 'healthy' ? '<p class="muted small">For pesticide choice and dosage, consult your local agriculturist or Department of Agriculture office.</p>' : ''}</section>`;
+    if (info.symptoms?.length) body += symptomsCard(info.symptoms);
+    if (info.actions?.length) {
+      body += recommendedActionsCard(info.actions, info.status !== 'healthy'
+        ? '<p class="muted small">For pesticide choice and dosage, consult your local agriculturist or Department of Agriculture office.</p>' : '');
+    }
+    body += glassCard(`${cardTitle('About this result', 'info', 'mango')}<p>${esc(info.summary)}</p>
+      ${info.cause ? `<p class="muted"><b>Cause:</b> ${esc(info.cause)}</p>` : ''}`);
   }
 
+  if (scan.ripeness) body += ripenessCard(scan.ripeness);
+
   if (scan.heat) {
-    const what = scan.mode === 'leaf' ? 'the leaf' : 'the fruit';
-    body += `<section class="card heat-card"><h2>Where the AI looked</h2>
-      <img src="${scan.heat}" alt="Heatmap of the areas that influenced the result" width="320" height="320">
+    body += glassCard(`${cardTitle('Where the AI looked', 'search', 'mango')}
+      <img class="heat-img" src="${scan.heat}" alt="Heatmap of the areas of the photo that influenced the result" width="320" height="320">
       <div class="heat-legend" aria-hidden="true"><span>Less</span><i></i><span>More influence</span></div>
       <p class="small">Red areas influenced the ${scan.mode === 'leaf' ? 'diagnosis' : 'quality grade'} the most.
-      They should be on the spots, damage or skin of ${what}.</p>
+      They should be on the spots, damage or skin of the ${what}.</p>
       <p class="muted small">If the red is mostly on the background, the AI may be judging the surface
-      instead of ${what}: retake the photo on a plain surface and trust this result less.</p></section>`;
+      instead of the ${what}: retake the photo on a plain surface and trust this result less.</p>`, 'heat-card');
   }
 
   const nameLeaf = (l) => LEAF[l]?.name || l;
   const nameGrade = (l) => (GRADE[l] ? `${GRADE[l].label} (${GRADE[l].name})` : l);
-  body += `<section class="card"><h2>${scan.mode === 'leaf' ? 'Top predictions' : 'Quality grade scores'}</h2>
-    ${barList(scan.mode === 'leaf' ? scan.leaf : scan.grade, scan.mode === 'leaf' ? nameLeaf : nameGrade)}</section>`;
+  body += glassCard(`${cardTitle(scan.mode === 'leaf' ? 'Top predictions' : 'Quality grade scores')}
+    ${barList(scan.mode === 'leaf' ? scan.leaf : scan.grade, scan.mode === 'leaf' ? nameLeaf : nameGrade)}`);
 
   if (scan.mode === 'fruit') {
     const v = scan.variety[0];
-    body += `<section class="card"><h2>Closest variety match</h2>
+    body += glassCard(`${cardTitle('Closest variety match', 'mango', 'mango')}
       <p><b>${esc(v.label)}</b> · ${pct(v.prob)}</p><p class="muted">${esc(VARIETY[v.label] || '')}</p>
       <p class="muted small">The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as
-      Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.</p></section>`;
+      Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.</p>`);
   }
 
   return `
-    <figure class="result-photo"><img src="${scan.image}" alt="Scanned ${scan.mode}"></figure>
-    <section class="result-head ${r.status}">
-      <span class="badge ${r.status}">${STATUS_TEXT[r.status]}</span>
-      <h1>${esc(r.title)}</h1>
-      <div class="meter" aria-label="Confidence ${pct(r.top.prob)}"><i style="--w:${(r.top.prob * 100).toFixed(1)}%"></i></div>
-      <p class="muted small">Confidence ${pct(r.top.prob)} · ${scan.mode === 'leaf' ? 'Leaf' : 'Fruit'} scan · ${fmtDate(scan.time)}</p>
-    </section>
+    <figure class="result-photo"><img src="${scan.image}" alt="Scanned mango ${what}"></figure>
+    ${detectionResultCard({
+      status: r.status,
+      statusText: STATUS_TEXT[r.status],
+      title: r.title,
+      prob: r.top.prob,
+      note: `<p class="muted small meta">${scan.mode === 'leaf' ? 'Leaf' : 'Fruit'} scan · ${esc(new Date(scan.time).toLocaleString())}.
+        Confidence is the model's own score, not a guarantee.</p>`,
+    })}
     ${body}
     <div class="btn-row">
       <a class="btn primary" href="#scan/${scan.mode}">${icon('scan')} Scan again</a>
-      <button class="btn ghost" data-delete="${scan.id}">${icon('trash')} Delete</button>
+      <button class="btn glass-dark" type="button" data-delete="${scan.id}">${icon('trash')} Delete</button>
     </div>`;
 };
 
+const RIPENESS_ORDER = Object.keys(RIPENESS);
+const ripeName = (l) => (RIPENESS[l] ? `${RIPENESS[l].name} (${RIPENESS[l].local})` : l);
+
+function ripenessCard(preds) {
+  const top = preds[0];
+  const info = RIPENESS[top.label];
+  const steps = RIPENESS_ORDER.map((k) => {
+    const on = k === top.label && top.prob >= UNSURE;
+    return `<li class="${on ? 'on' : ''}"${on ? ' aria-current="step"' : ''}>${esc(RIPENESS[k].local)}</li>`;
+  }).join('');
+  const head = top.prob < UNSURE
+    ? `<p><b>Not sure</b> · best guess ${esc(ripeName(top.label))}, ${pct(top.prob)}</p>
+      <p class="muted small">Retake the photo with one fruit on a plain, light background in daylight.</p>`
+    : `<p><b>${top.prob < CONFIDENT ? 'Likely ' : ''}${esc(ripeName(top.label))}</b> · ${pct(top.prob)}</p>
+      ${info ? `<p>${esc(info.summary)}</p><p class="muted">${esc(info.advice)}</p>` : ''}`;
+  return glassCard(`${cardTitle('Ripeness', 'mango', 'mango')}
+    <ol class="ripe-scale" aria-label="Ripeness scale from unripe to ripe">${steps}</ol>
+    ${head}
+    ${barList(preds, ripeName, 2)}
+    <p class="muted small">Judged from skin colour. Some varieties stay green when ripe, so also check softness and smell.</p>`);
+}
+
 views.history = async (filter = 'all') => {
+  filter = ['leaf', 'fruit'].includes(filter) ? filter : 'all';
   const scans = (await allScans()).filter((s) => filter === 'all' || s.mode === filter);
-  const chip = (f, label) => `<a href="#history/${f}" role="tab" aria-selected="${filter === f}">${label}</a>`;
+  views.history.mount = () => mountHistorySearch();
   return `
-    <div class="row-between"><h1 class="page-title">Scan history</h1>
-      ${scans.length ? '<button class="btn small ghost" id="clearAll">Clear all</button>' : ''}</div>
-    <div class="segmented small">${chip('all', 'All')}${chip('leaf', 'Leaves')}${chip('fruit', 'Fruits')}</div>
-    ${scans.length ? `<ul class="scan-list card">${scans.map(scanRow).join('')}</ul>`
-      : `<div class="empty">${icon('history')}<p>No scans yet.</p><a class="btn primary" href="#scan/leaf">Start scanning</a></div>`}
-    <p class="muted small center">History is stored only on this device.</p>`;
+    <div class="row-between page-head"><h1 class="page-title">Scan history</h1>
+      ${scans.length ? `<button class="btn small glass-dark" type="button" id="clearAll">${icon('trash')} Clear all</button>` : ''}</div>
+    ${segmented([
+      { href: '#history/all', label: 'All', selected: filter === 'all' },
+      { href: '#history/leaf', label: 'Leaves', ic: 'leaf', selected: filter === 'leaf' },
+      { href: '#history/fruit', label: 'Fruits', ic: 'mango', selected: filter === 'fruit' },
+    ], 'Filter scans', 'small')}
+    ${scans.length ? `
+      <label class="search">${icon('search')}<span class="sr-only">Search scans by result</span>
+        <input type="search" id="historySearch" placeholder="Search results, e.g. Anthracnose" autocomplete="off"></label>
+      ${glassCard(`<ul class="scan-list" id="historyList">${scans.map(scanItem).join('')}</ul>
+        <p class="muted small center" id="noMatch" hidden>No scans match your search.</p>`, 'list-card')}`
+      : emptyState({ ic: 'history', text: filter === 'all' ? 'No scans yet.' : `No ${filter} scans yet.`, action: `<a class="btn primary" href="#scan/${filter === 'fruit' ? 'fruit' : 'leaf'}">Start scanning</a>` })}
+    <p class="muted small center on-glass">History is stored only on this device.</p>`;
 };
 
-views.datasets = async () => {
+function mountHistorySearch() {
+  const input = document.getElementById('historySearch');
+  if (!input) return;
+  const rows = [...document.querySelectorAll('#historyList li')];
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    for (const li of rows) {
+      const match = !q || li.dataset.search.includes(q);
+      li.hidden = !match;
+      shown += match;
+    }
+    document.getElementById('noMatch').hidden = shown > 0;
+  });
+}
+
+const TASK_KIND = { leaf: 'leaf', fruit_grade: 'fruit', fruit_variety: 'fruit', ripeness: 'fruit' };
+
+views.datasets = async (filter = 'all') => {
+  filter = ['leaf', 'fruit'].includes(filter) ? filter : 'all';
   const [datasets, ...metrics] = await Promise.all([
-    fetch('data/datasets.json').then((r) => r.json()),
-    ...['leaf', 'fruit_grade', 'fruit_variety'].map((t) => fetch(`models/${t}/metrics.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
+    fetch('data/datasets.json').then((r) => {
+      if (!r.ok) throw new Error(`could not load dataset information (HTTP ${r.status})`);
+      return r.json();
+    }),
+    ...Object.keys(TASK_KIND).map((t) => fetch(`models/${t}/metrics.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
   ]);
   const byTask = Object.fromEntries(metrics.filter(Boolean).map((m) => [m.task, m]));
+  const shown = datasets.filter((d) => filter === 'all' || TASK_KIND[d.task] === filter);
   return `
     <h1 class="page-title">Datasets & models</h1>
-    <p class="muted">Every model is trained on a public Kaggle dataset and evaluated on a held-out test set it never saw during training.
+    <p class="muted on-glass">Every model is trained on a mango photo dataset and evaluated on a held-out test set it never saw during training.
     Augmented copies and near-duplicate photos are kept in the same split to avoid inflated scores.</p>
-    ${datasets.map((d) => datasetCard(d, byTask[d.task])).join('')}`;
+    ${segmented([
+      { href: '#datasets/all', label: 'All', selected: filter === 'all' },
+      { href: '#datasets/leaf', label: 'Leaf', ic: 'leaf', selected: filter === 'leaf' },
+      { href: '#datasets/fruit', label: 'Fruit', ic: 'mango', selected: filter === 'fruit' },
+    ], 'Filter datasets', 'small')}
+    ${shown.length ? shown.map((d) => datasetCard(d, byTask[d.task])).join('') : emptyState({ ic: 'data', text: 'No datasets in this category.' })}`;
 };
 
 function sessionNote(d) {
@@ -268,15 +350,19 @@ function sessionNote(d) {
 function datasetCard(d, m) {
   const max = Math.max(...Object.values(d.counts));
   const cm = m?.confusion_matrix;
-  return `<section class="card dataset">
-    <h2>${esc(d.title)}</h2>
-    <p class="small"><a href="${d.kaggle}" target="_blank" rel="noopener">${esc(d.kaggle.replace('https://www.', ''))}</a> · ${esc(d.license)}</p>
+  const kind = TASK_KIND[d.task] === 'leaf' ? 'Leaf' : 'Fruit';
+  return glassCard(`
+    <div class="dataset-head">
+      <img src="icons/${kind === 'Leaf' ? 'leaf-art' : 'mango-art'}.svg" alt="" width="40" height="40">
+      <div><span class="kind">${kind}</span><h2>${esc(d.title)}</h2></div>
+    </div>
+    <p class="small">${d.kaggle ? `<a href="${d.kaggle}" target="_blank" rel="noopener">${esc(d.kaggle.replace('https://www.', ''))}</a>` : esc(d.source || 'Source not recorded')} · ${esc(d.license)}</p>
     ${m ? `<div class="stats">
-      <div class="ok"><b>${pct(m.test_accuracy)}</b><span>Test accuracy</span></div>
-      <div><b>${m.test_macro_f1.toFixed(3)}</b><span>Macro F1</span></div>
-      <div><b>${m.split.test}</b><span>Test images</span></div></div>` : '<p class="warn-text">Model not trained yet.</p>'}
+      <div class="stat ok"><span class="stat-label">Test accuracy</span><b>${pct(m.test_accuracy)}</b></div>
+      <div class="stat"><span class="stat-label">Macro F1</span><b>${m.test_macro_f1.toFixed(3)}</b></div>
+      <div class="stat"><span class="stat-label">Test images</span><b>${m.split.test}</b></div></div>` : '<p class="warn-text">Model not trained yet.</p>'}
     <h3>Images per class (${d.total_images} total)</h3>
-    <ul class="bars counts">${Object.entries(d.counts).map(([c, n]) => `<li><span>${esc(c)}</span><b>${n}</b><i style="--w:${(n / max) * 100}%"></i></li>`).join('')}</ul>
+    <ul class="bars counts">${Object.entries(d.counts).map(([c, n]) => `<li><span>${esc(c.replace(/_/g, ' '))}</span><b>${n}</b><i aria-hidden="true" style="--w:${(n / max) * 100}%"></i></li>`).join('')}</ul>
     <details><summary>Data quality checks</summary><ul class="small">
       <li>Unique source photos: ${d.unique_source_photos} (${d.augmented_copies} augmented copies)</li>
       <li>Corrupt files: ${d.corrupt_files.length}</li>
@@ -299,24 +385,24 @@ function datasetCard(d, m) {
       <div class="table-wrap"><table class="cm"><thead><tr><th></th>${m.classes.map((_, j) => `<th>${j + 1}</th>`).join('')}</tr></thead><tbody>
       ${cm.map((row, i) => `<tr><th title="${esc(m.classes[i])}">${i + 1}. ${esc(m.classes[i])}</th>${row.map((v, j) => `<td class="${i === j ? 'diag' : v ? 'off' : ''}">${v}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div></details>` : ''}
-    <p class="small muted cite">${esc(d.citation)}</p>
-  </section>`;
+    <p class="small muted cite">${esc(d.citation)}</p>`, 'dataset');
 }
 
 views.about = async () => `
   <h1 class="page-title">About Agrivision</h1>
-  <section class="card"><h2>Agrivision: Mango Fruit and Leaf Health Monitoring System</h2>
-    <p>A mobile web app that helps mango growers check the health of leaves and fruits with a phone camera.</p></section>
-  <section class="card"><h2>How it works</h2><ol>
+  ${glassCard(`${cardTitle('Mango Fruit and Leaf Health Monitoring System', 'mango', 'mango')}
+    <p>A mobile web app that helps mango growers check the health of leaves and fruits with a phone camera.</p>`)}
+  ${glassCard(`${cardTitle('How it works', 'info', 'mango')}<ol class="pretty-list">
     <li>You take or upload a photo of a mango leaf or fruit.</li>
-    <li>A MobileNetV3 neural network, fine-tuned on public mango datasets, runs <b>directly on your phone</b> (ONNX Runtime Web).</li>
+    <li>A MobileNetV3 neural network, fine-tuned on mango photo datasets, runs <b>directly on your phone</b> (ONNX Runtime Web).</li>
     <li>The app shows the most likely condition, its confidence, and recommended actions.</li>
-    <li>Results are saved in your on-device history for monitoring over time.</li></ol></section>
-  <section class="card"><h2>Limitations</h2><ul>
+    <li>Results are saved in your on-device history for monitoring over time.</li></ol>`)}
+  ${glassCard(`${cardTitle('Limitations', 'warn', 'warn')}<ul class="pretty-list">
     <li>Leaf images in the training set are single leaves on plain backgrounds; photos of whole trees are not supported.</li>
     <li>The fruit model grades visible skin quality (Extra Class / Class I / Class II). It does not name specific fruit diseases.</li>
     <li>Variety prediction covers only 8 Pakistani varieties from the dataset.</li>
-    <li>Results are decision support, not a replacement for an agriculturist's diagnosis.</li></ul></section>`;
+    <li>Ripeness is judged from skin colour only. Varieties that stay green when ripe can be rated less ripe than they are.</li>
+    <li>Results are decision support, not a replacement for an agriculturist's diagnosis.</li></ul>`)}`;
 
 // ------------------------------------------------------------------ router
 const TOP = new Set(['home', 'scan', 'history', 'datasets']);
@@ -325,18 +411,29 @@ async function route() {
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const view = views[name] ? name : 'home';
   if (view !== 'scan') stopCamera();
-  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === view));
+  document.querySelectorAll('.tabbar a[data-tab]').forEach((a) => {
+    const on = a.dataset.tab === view;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.querySelector('.tab-fab')?.classList.toggle('active', view === 'scan');
   document.getElementById('backBtn').hidden = TOP.has(view);
+  $view.setAttribute('aria-busy', 'true');
+  $view.innerHTML = loadingState();
   try {
     views[view].mount = null;
     $view.innerHTML = await views[view](arg && decodeURIComponent(arg));
     views[view].mount?.(); // wire up event listeners once the HTML is in the page
   } catch (e) {
     console.error(e);
-    $view.innerHTML = `<div class="empty"><p>Something went wrong: ${esc(e.message)}</p><a class="btn primary" href="#home">Go home</a></div>`;
+    $view.innerHTML = errorState(e.message);
   }
+  $view.removeAttribute('aria-busy');
   $view.dataset.view = view;
   window.scrollTo(0, 0);
+  // Move focus to the new screen so screen readers announce it (not on first load).
+  if (route.started) $view.focus({ preventScroll: true });
+  route.started = true;
 }
 
 document.getElementById('backBtn').addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = '#home')));
@@ -359,5 +456,20 @@ window.addEventListener('hashchange', route);
 route();
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker not registered', e));
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'offline-ready' && !e.data.failed && !localStorage.getItem('offlineReadyShown')) {
+      localStorage.setItem('offlineReadyShown', '1');
+      toast('All scan types are now available offline.');
+    }
+  });
+  navigator.serviceWorker.register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((reg) => {
+      // One-time download of every model (~80 MB) so all scan types work offline. Skipped on
+      // data saver or mobile data; models are then still saved the first time each one is used.
+      const c = navigator.connection;
+      if (c && (c.saveData || c.type === 'cellular' || /2g/.test(c.effectiveType || ''))) return;
+      reg.active?.postMessage({ type: 'cache-models' });
+    })
+    .catch((e) => console.warn('Service worker not registered', e));
 }
