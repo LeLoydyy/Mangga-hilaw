@@ -1,0 +1,6 @@
+MangoDHDS: A Dataset of Diseased and Healthy Mangoes of 1.5 K Images
+License: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0)
+Source: https://data.mendeley.com/datasets/b4nrw5hyyc/1
+DOI: 10.17632/b4nrw5hyyc.1
+Citation: Barhate, P.; Barhate, B.; Joshi, M. (2025). MangoDHDS: A Dataset of Diseased and Healthy Mangoes of 1.5 K Images. Mendeley Data, V1. doi:10.17632/b4nrw5hyyc.1
+Changes: none (images extracted from the per-class zip files as published).
