@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v11';
+const VERSION = 'agrivision-v12';
 
 const SHELL = [
   './',
@@ -62,7 +62,10 @@ self.addEventListener('message', (e) => {
 });
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache (GitHub Pages allows 10 minutes), so a new
+  // version never saves an old copy of a file.
+  const fresh = SHELL.map((u) => new Request(u, { cache: 'reload' }));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
