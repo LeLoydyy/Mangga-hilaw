@@ -26,6 +26,10 @@ const FRUIT_DISEASE_CONFIDENT = 0.85;
 // caught 90% of unseen non-mango photos and wrongly stopped 2-3% of real mango photos taken at home;
 // at 60% it wrongly stopped 23-38% of those (see README).
 const GATE_CUTOFF = 0.9;
+// A fruit photographed in leaf mode (or the reverse) gets a nonsense answer from the wrong model, so
+// "this looks like a mango fruit/leaf" is asked from 60%: it then appeared on 5.8% of 226 real carabao
+// fruit photos taken at home (one extra tap), against 0.4% at 90%, which let fruits through to the leaf model.
+const WRONG_MODE_CUTOFF = 0.6;
 const GATE_EXPECTED = { leaf: 'Mango leaf', fruit: 'Mango fruit' };
 
 const $view = document.getElementById('view');
@@ -236,7 +240,8 @@ async function mountScan(mode, live) {
       if (scanMode !== mode) await Promise.all(SCAN_TASKS[scanMode].map(loadModel));
       if (!skipCheck) {
         const gate = (await classify('gate', source)).preds[0];
-        if (gate.label !== GATE_EXPECTED[scanMode] && gate.prob >= GATE_CUTOFF) {
+        const wrongMode = gate.label === GATE_EXPECTED[scanMode === 'leaf' ? 'fruit' : 'leaf'];
+        if (gate.label !== GATE_EXPECTED[scanMode] && gate.prob >= (wrongMode ? WRONG_MODE_CUTOFF : GATE_CUTOFF)) {
           setBusy('');
           askAboutPhoto(source, gate);
           return; // `working` stays true until the user picks an option
