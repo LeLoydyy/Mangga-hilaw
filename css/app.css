@@ -505,7 +505,7 @@ main { max-width: var(--page-max); margin: 0 auto; padding: var(--sp-3) max(var(
 .ripe-scale li {
   --stage: #6fae3a;
   margin: 0; padding: 7px 2px; border-radius: 9px; text-align: center; font-size: .75rem; font-weight: 600;
-  color: var(--c-text); overflow-wrap: anywhere;
+  color: var(--c-text); overflow-wrap: break-word;
   background: var(--stage); background: color-mix(in srgb, var(--stage) 38%, #fffdf4);
 }
 .ripe-scale li:nth-child(2) { --stage: #a6c43c; }
@@ -633,3 +633,30 @@ html.lite .glass-dark, html.lite .header-glass, html.lite .tabbar, html.lite .se
 .chem-note .ico { width: 18px; height: 18px; flex: none; color: #9a6400; margin-top: 2px; }
 .rec-head p.muted { margin: 0 0 6px; }
 .rec-head h1 { margin-bottom: 0; }
+
+/* Language button, language screen and draft-translation notice */
+.lang-btn { width: auto; min-width: 48px; padding: 0 8px; display: flex; gap: 4px; }
+.lang-btn #langCode { font-size: .75rem; font-weight: 800; letter-spacing: .4px; }
+.lang-option { width: 100%; font: inherit; color: var(--c-text); text-align: left; cursor: pointer; min-height: 76px; }
+.lang-option[aria-pressed="true"] { outline: 3px solid var(--c-mango); outline-offset: -3px; }
+.lang-option .lang-code {
+  display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 14px;
+  background: var(--accent-grad); color: var(--c-ink); font-weight: 800; font-size: 1rem;
+}
+.lang-option .chev.on { width: 26px; height: 26px; color: #1d7a3a; }
+.draft-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--sp-3); padding: 10px 12px;
+  border-radius: var(--r-sm); background: #fff1cc; color: #4a3000; font-size: var(--fs-small); line-height: 1.4; }
+.draft-note .ico { width: 18px; height: 18px; flex: none; color: #9a6400; margin-top: 2px; }
+.draft-note > span { display: flex; flex-direction: column; align-items: flex-start; }
+.link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none;
+  font: inherit; font-weight: 700; color: #0d5026; text-decoration: underline; cursor: pointer; }
+/* Narrow phones: on screens with a back button there is no room for a fourth header item;
+   the language can still be changed from Home and About. */
+@media (max-width: 479px) {
+  .app-header.sub .lang-btn { display: none; }
+}
+@media (max-width: 359px) {
+  .lang-btn { padding: 0 4px; min-width: 44px; }
+  .lang-btn #langCode { display: none; }
+  .ripe-scale li { font-size: .6875rem; padding: 7px 1px; }
+}

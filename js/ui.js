@@ -1,5 +1,8 @@
 // Reusable interface building blocks. Each returns an HTML string; all styling lives in
 // css/app.css (design tokens at the top of that file). Text passed in is escaped here.
+// Fixed text goes through t() (i18n.js); callers pass text that is already translated.
+
+import { LANG, t } from './i18n.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const pct = (p) => `${(p * 100).toFixed(p >= 0.995 || p < 0.005 ? 0 : 1)}%`;
@@ -7,7 +10,8 @@ export const icon = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true
 
 export const fmtDate = (t) => {
   const d = new Date(t);
-  return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} • ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  const loc = [LANG.locale, 'en-PH'];
+  return `${d.toLocaleDateString(loc, { month: 'short', day: 'numeric', year: 'numeric' })} • ${d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' })}`;
 };
 
 /** Icon shown next to each result status (status is always also written out in text). */
@@ -32,11 +36,11 @@ export const statCard = ({ value, label, ic, tone = '' }) => `
   <div class="stat ${tone}"><span class="stat-label">${icon(ic)}${esc(label)}</span><b>${value}</b></div>`;
 
 export const monitoringSummary = ({ total, healthy, issues }) => glassCard(`
-  ${cardTitle('Monitoring summary')}
+  ${cardTitle(t('Monitoring summary'))}
   <div class="stats">
-    ${statCard({ value: total, label: 'Total scans', ic: 'doc' })}
-    ${statCard({ value: healthy, label: 'Healthy', ic: 'leaf', tone: 'ok' })}
-    ${statCard({ value: issues, label: 'With issues', ic: 'warn', tone: 'bad' })}
+    ${statCard({ value: total, label: t('Total scans'), ic: 'doc' })}
+    ${statCard({ value: healthy, label: t('Healthy'), ic: 'leaf', tone: 'ok' })}
+    ${statCard({ value: issues, label: t('With issues'), ic: 'warn', tone: 'bad' })}
   </div>`, 'summary');
 
 /** One row of a scan list: thumbnail, scan type, date, result badge. */
@@ -49,7 +53,7 @@ export const recentScanItem = ({ id, thumb, type, time, status, result }) => `
 
 export const confidenceBar = (p) => `
   <div class="confidence">
-    <div class="confidence-row"><span>Confidence</span><b>${pct(p)}</b></div>
+    <div class="confidence-row"><span>${t('Confidence')}</span><b>${pct(p)}</b></div>
     <div class="meter" aria-hidden="true"><i style="--w:${(p * 100).toFixed(1)}%"></i></div>
   </div>`;
 
@@ -72,9 +76,6 @@ export const listCard = ({ title, ic, tone, items, ordered = false, footer = '' 
     <${tag} class="pretty-list">${items.map((s) => `<li>${esc(s)}</li>`).join('')}</${tag}>${footer}`);
 };
 
-export const symptomsCard = (items) => listCard({ title: 'Symptoms', ic: 'clipboard', tone: 'ink', items });
-export const recommendedActionsCard = (items, footer) =>
-  listCard({ title: 'Recommended actions', ic: 'leaf', tone: 'ok', items, footer });
 
 /** Two-option pill switch (Leaf / Fruit, or list filters). options: [{href, label, ic, selected}] */
 export const segmented = (options, label, cls = '') => `
@@ -83,28 +84,28 @@ export const segmented = (options, label, cls = '') => `
   </nav>`;
 
 export const scannerModeToggle = (mode) => segmented([
-  { href: '#scan/leaf', label: 'Leaf', ic: 'leaf', selected: mode === 'leaf' },
-  { href: '#scan/fruit', label: 'Fruit', ic: 'mango', selected: mode === 'fruit' },
-], 'Scan mode', 'mode-toggle');
+  { href: '#scan/leaf', label: t('Leaf'), ic: 'leaf', selected: mode === 'leaf' },
+  { href: '#scan/fruit', label: t('Fruit'), ic: 'mango', selected: mode === 'fruit' },
+], t('Scan mode'), 'mode-toggle');
 
 /** Camera preview with corner brackets and an instruction pill. */
 export const cameraViewfinder = (mode, live) => `
   <div class="viewfinder ${live ? '' : 'nocam'}" id="viewfinder">
-    ${live ? '<video id="video" playsinline muted aria-label="Live camera preview"></video>' : ''}
+    ${live ? `<video id="video" playsinline muted aria-label="${esc(t('Live camera preview'))}"></video>` : ''}
     <div class="guide" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
-    <div class="nocam-msg" id="nocamMsg" ${live ? 'hidden' : ''}>${icon('camera')}<p id="nocamText">${live ? '' : 'Tap the white button to open your camera, or pick a photo from the Gallery.'}</p></div>
-    <p class="guide-pill">Place the ${mode === 'leaf' ? 'leaf' : 'mango fruit'} inside the frame</p>
-    <div class="busy" id="busy" hidden><div class="spinner" aria-hidden="true"></div><p id="busyText" role="status" aria-live="assertive">Loading AI model…</p></div>
+    <div class="nocam-msg" id="nocamMsg" ${live ? 'hidden' : ''}>${icon('camera')}<p id="nocamText">${live ? '' : t('Tap the white button to open your camera, or pick a photo from the Gallery.')}</p></div>
+    <p class="guide-pill">${mode === 'leaf' ? t('Place the leaf inside the frame') : t('Place the mango fruit inside the frame')}</p>
+    <div class="busy" id="busy" hidden><div class="spinner" aria-hidden="true"></div><p id="busyText" role="status" aria-live="assertive">${t('Loading AI model…')}</p></div>
   </div>`;
 
 /** Gallery, shutter. Without a live camera the shutter opens the phone's camera app instead. */
 export const cameraControls = (live) => `
   <div class="scan-actions">
-    <label class="btn glass-dark gallery">${icon('image')}<span>Gallery</span>
-      <input type="file" accept="image/*" id="pick" class="file-input" aria-label="Choose a photo from the gallery"></label>
+    <label class="btn glass-dark gallery">${icon('image')}<span>${t('Gallery')}</span>
+      <input type="file" accept="image/*" id="pick" class="file-input" aria-label="${esc(t('Choose a photo from the gallery'))}"></label>
     ${live
-      ? '<button class="shutter" id="shutter" type="button" aria-label="Take photo"></button>'
-      : '<label class="shutter"><input type="file" accept="image/*" capture="environment" id="snap" class="file-input" aria-label="Take photo with the camera"></label>'}
+      ? `<button class="shutter" id="shutter" type="button" aria-label="${esc(t('Take photo'))}"></button>`
+      : `<label class="shutter"><input type="file" accept="image/*" capture="environment" id="snap" class="file-input" aria-label="${esc(t('Take photo with the camera'))}"></label>`}
     <span class="spacer"></span>
   </div>`;
 
@@ -121,7 +122,7 @@ export const emptyState = ({ ic, text, action = '' }) =>
   `<div class="empty card">${icon(ic)}<p>${esc(text)}</p>${action}</div>`;
 
 export const errorState = (msg) =>
-  `<div class="empty card error" role="alert">${icon('warn')}<p>Something went wrong: ${esc(msg)}</p><a class="btn primary" href="#home">Go home</a></div>`;
+  `<div class="empty card error" role="alert">${icon('warn')}<p>${t('Something went wrong: {msg}', { msg: esc(msg) })}</p><a class="btn primary" href="#home">${t('Go home')}</a></div>`;
 
-export const loadingState = (text = 'Loading…') =>
+export const loadingState = (text = t('Loading…')) =>
   `<div class="empty loading" role="status"><div class="spinner" aria-hidden="true"></div><p>${esc(text)}</p></div>`;

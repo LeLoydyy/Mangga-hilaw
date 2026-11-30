@@ -40,6 +40,7 @@
     <symbol id="i-bug" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V20.5M9 5l1.5 2.5M15 5l-1.5 2.5M7 12H3.5M20.5 12H17M7.3 17l-3 2M16.7 17l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.8 2.8L16.5 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.9M12 16.8v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -48,23 +49,24 @@
 
   <header class="app-header">
     <div class="header-glass">
-      <button class="icon-btn back" id="backBtn" aria-label="Back" hidden><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button>
-      <a class="brand" href="#home" aria-label="AgriVision home">
+      <button class="icon-btn back" id="backBtn" aria-label="Back" data-i18n-label hidden><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <a class="brand" href="#home" aria-label="AgriVision home" data-i18n-label>
         <img src="icons/mango-art.svg" alt="" width="44" height="44">
-        <span><b>AgriVision</b><small>Mango Health Monitor</small></span>
+        <span><b>AgriVision</b><small data-i18n>Mango Health Monitor</small></span>
       </a>
-      <a class="icon-btn" href="#about" aria-label="About AgriVision"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></a>
+      <a class="icon-btn lang-btn" href="#language" id="langBtn" aria-label="Language"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span id="langCode" aria-hidden="true">EN</span></a>
+      <a class="icon-btn" href="#about" aria-label="About AgriVision" data-i18n-label><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></a>
     </div>
   </header>
 
   <main id="view" tabindex="-1"></main>
 
-  <nav class="tabbar" aria-label="Main">
-    <a href="#home" data-tab="home"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
-    <a href="#scan" data-tab="scan"><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span>Scan</span></a>
-    <a href="#scan" class="tab-fab" aria-label="Start a scan"><span><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg></span></a>
-    <a href="#history" data-tab="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></a>
-    <a href="#datasets" data-tab="datasets"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span>Datasets</span></a>
+  <nav class="tabbar" aria-label="Main" data-i18n-label>
+    <a href="#home" data-tab="home"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n>Home</span></a>
+    <a href="#scan" data-tab="scan"><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n>Scan</span></a>
+    <a href="#scan" class="tab-fab" aria-label="Start a scan" data-i18n-label><span><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg></span></a>
+    <a href="#history" data-tab="history"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><span data-i18n>History</span></a>
+    <a href="#datasets" data-tab="datasets"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n>Datasets</span></a>
   </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

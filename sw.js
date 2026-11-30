@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v8';
+const VERSION = 'agrivision-v9';
 
 const SHELL = [
   './',
@@ -13,6 +13,9 @@ const SHELL = [
   'js/classifier.js',
   'js/camera.js',
   'js/history.js',
+  'js/i18n.js',
+  'js/lang/fil.js',
+  'js/lang/ceb.js',
   'js/knowledge.js',
   'js/ui.js',
   'icons/icon.svg',
