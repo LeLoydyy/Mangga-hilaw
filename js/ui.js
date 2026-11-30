@@ -46,7 +46,7 @@ export const monitoringSummary = ({ total, healthy, issues }) => glassCard(`
 /** One row of a scan list: thumbnail, scan type, date, result badge. */
 export const recentScanItem = ({ id, thumb, type, time, status, result }) => `
   <li data-search="${esc(`${type} ${result}`.toLowerCase())}"><a href="#result/${id}">
-    <img src="${thumb}" alt="" width="52" height="52" loading="lazy">
+    <img src="${thumb}" alt="" width="44" height="44" loading="lazy">
     <span class="grow"><b>${esc(type)}</b><small>${esc(fmtDate(time))}</small></span>
     ${statusBadge(status, result)}
   </a></li>`;
@@ -57,17 +57,31 @@ export const confidenceBar = (p) => `
     <div class="meter" aria-hidden="true"><i style="--w:${(p * 100).toFixed(1)}%"></i></div>
   </div>`;
 
-/** Main result panel: coloured stripe, status icon + badge, result name, confidence. */
-export const detectionResultCard = ({ status, statusText, title, prob, note = '' }) => `
-  <section class="result-head ${status}" aria-labelledby="result-title">
-    <div class="result-status">
-      <span class="status-ico ${status}">${icon(STATUS_ICON[status] || 'info')}</span>
-      ${statusBadge(status, statusText, true)}
+/**
+ * Main result panel: coloured stripe, photo thumbnail (tap to enlarge), status icon + badge,
+ * result name, an optional line under it, confidence.
+ */
+export const detectionResultCard = ({ status, statusText, title, prob, photo = '', photoAlt = '', sub = '', note = '' }) => `
+  <section class="result-head ${status}${photo ? ' has-photo' : ''}" aria-labelledby="result-title">
+    ${photo ? `<button type="button" class="thumb-btn" data-zoom aria-expanded="false" aria-label="${esc(t('Enlarge photo'))}">
+      <img src="${photo}" alt="${esc(photoAlt)}"></button>` : ''}
+    <div class="result-main">
+      <div class="result-status">
+        <span class="status-ico ${status}">${icon(STATUS_ICON[status] || 'info')}</span>
+        ${statusBadge(status, statusText, true)}
+      </div>
+      <h1 id="result-title">${esc(title)}</h1>
+      ${sub}
     </div>
-    <h1 id="result-title">${esc(title)}</h1>
-    ${confidenceBar(prob)}
-    ${note}
+    <div class="result-foot">${confidenceBar(prob)}${note}</div>
   </section>`;
+
+/** Card that opens on tap. `peek` is a short value shown on the closed card. */
+export const foldCard = ({ title, ic, tone, peek = '', inner, cls = '', open = false }) => `
+  <details class="card fold ${cls}"${open ? ' open' : ''}>
+    <summary>${cardTitle(title, ic, tone)}${peek ? `<span class="fold-peek">${peek}</span>` : ''}${icon('chevron', 'fold-chev')}</summary>
+    <div class="fold-body">${inner}</div>
+  </details>`;
 
 /** Bulleted (or numbered) list card, e.g. Symptoms or Recommended actions. */
 export const listCard = ({ title, ic, tone, items, ordered = false, footer = '' }) => {

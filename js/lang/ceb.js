@@ -284,6 +284,13 @@ export default {
       'Pilia ang pinulongan sa app. Magpabilin sa English ang mga ngalan sa sakit, sama sa gigamit sa mga opisina sa agrikultura.',
     'The Filipino and Cebuano translations are drafts and have not yet been checked by native speakers. Recommendations about chemicals, doses and timing should always be confirmed with your Municipal Agriculture Office.':
       'Draft pa lamang ang mga hubad sa Filipino ug Cebuano ug wala pa masusi sa mga lumad nga mamumulong niini. Ang mga rekomendasyon bahin sa kemikal, gidaghanon ug panahon sa paggamit kinahanglan kanunay kumpirmahon sa inyong Municipal Agriculture Office.',
+
+    // compact result screen, datasets note
+    'Enlarge photo': 'Padak-a ang hulagway',
+    'Low confidence': 'Ubos ang kasiguroan',
+    'Best guess: {name} ({p})': 'Labing duol nga tag-na: {name} ({p})',
+    'Measured on photos from the same dataset, not on your own photos. Expect lower accuracy in the field.':
+      'Gisukod gamit ang mga hulagway gikan sa parehas nga dataset, dili sa imong kaugalingong mga hulagway. Paabota nga mas ubos ang katukma sa uma.',
   },
 
   knowledge: {
