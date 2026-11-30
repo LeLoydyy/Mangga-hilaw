@@ -698,6 +698,17 @@ window.addEventListener('hashchange', route);
 route();
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+  // The offline copy opens first, so a newly published version is downloaded in the background.
+  // When it takes over, reload once so the user sees it now instead of on the next visit (not the
+  // first install, and not in the middle of analysing a photo: then on the next screen change).
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    if (document.getElementById('busy')?.hidden === false) window.addEventListener('hashchange', () => location.reload(), { once: true });
+    else location.reload();
+  });
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type === 'offline-ready' && !e.data.failed && !localStorage.getItem('offlineReadyShown')) {
       localStorage.setItem('offlineReadyShown', '1');
