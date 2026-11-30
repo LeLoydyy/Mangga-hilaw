@@ -9,3 +9,4 @@ numpy>=2.0
 pillow>=11
 matplotlib>=3.9
 kagglehub>=0.3
+pyarrow>=17   # download_non_mango.py reads Hugging Face Parquet files

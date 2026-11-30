@@ -61,17 +61,22 @@ TASKS = {
         "title": "Mango check (leaf / fruit / not a mango)",
         "kaggle": None,
         "source": ("Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/, Caltech-101 (data.caltech.edu) and "
-                   "two Roboflow Universe sets of real-world mango photos (Carabao Mango, Mango labeling)"),
+                   "two Roboflow Universe sets of real-world mango photos (Carabao Mango, Mango labeling), and other "
+                   "fruits and leaves from Hugging Face (Fruits-360, PlantVillage, medicinal leaf species)"),
         "dir": ROOT,
         "download": "python training/download_other_images.py",
         "license": ("Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, "
-                    "Roboflow sets CC BY 4.0, ripeness photos unknown"),
+                    "Roboflow sets CC BY 4.0, Fruits-360 MIT, PlantVillage CC0, medicinal leaves CC BY 4.0, "
+                    "ripeness photos unknown"),
         "citation": (
             "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025), the "
             "ripeness photos in Mango Fruits/, \"Carabao Mango\" (Roboflow Universe, mangosort/carabao-mango-d62cf, "
             "CC BY 4.0) and \"Mango labeling\" (Roboflow Universe, angelo-azote/mango-labeling-1zmtg v2, CC BY 4.0). "
             "Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). Caltech 101. CaltechDATA. "
-            "doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/."
+            "doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/. Other fruits: Fruits-360 "
+            "(Muresan & Oltean, 2018; Hugging Face PedroSampaio/fruits-360, MIT). Other leaves: PlantVillage "
+            "(Hughes & Salathe, 2015; Hugging Face geraldmc/plantvillage-full, CC0) and medicinal leaf species "
+            "(Hugging Face Project-AgML/medicinal_leaf_species_classification, CC BY 4.0)."
         ),
         "classes": ["Mango leaf", "Mango fruit", "Other"],
     },
@@ -125,7 +130,9 @@ def class_of(task: str, path: Path) -> str:
     if task == "gate":
         parts = path.parts
         return ("Mango leaf" if "Mango Leaves Disease" in parts
-                else "Other" if "101_ObjectCategories" in parts or _ORANGES.match(_ROBOFLOW.sub("", path.stem))
+                else "Other" if ("101_ObjectCategories" in parts or _ORANGES.match(_ROBOFLOW.sub("", path.stem))
+                                 or ("non_mango" in parts and "fruits360_mango" not in parts)
+                                 or ("fruit_seg1_crops" in parts and "banana" in parts))
                 else "Mango fruit")
     return path.parent.name
 
@@ -145,7 +152,14 @@ CALTECH = ROOT / "data" / "caltech101" / "101_ObjectCategories"
 #   carabao-mango  https://universe.roboflow.com/mangosort/carabao-mango-d62cf  (435 carabao mangoes)
 #   mango-labeling https://universe.roboflow.com/angelo-azote/mango-labeling-1zmtg  (mangoes held at a market)
 LOCAL = ROOT / "data" / "downloads" / "user"
-LOCAL_FRUIT = [("carabao-mango", 435), ("mango-labeling", 400)]
+LOCAL_FRUIT = [("carabao-mango", 435), ("mango-labeling", 900)]
+# Other fruits and other plants' leaves, so a lansones or a guava leaf is "not a mango"
+# (training/download_non_mango.py). Fruits-360's own mango photos count as "Mango fruit".
+NON_MANGO = ROOT / "data" / "non_mango" / "train"
+# Single fruits cut from FRUIT SEG1 piles (training/crop_fruit_seg1.py): rotten, cut and red mangoes are
+# still mangoes; the bananas are not.
+SEG1 = ROOT / "data" / "fruit_seg1_crops" / "train"
+EXTRA_LEAVES_PER_CLASS = 100  # more mango leaves, to balance the extra non-mango leaves
 _ORANGES = re.compile(r"^(blackspot|canker|fresh|Screen)")  # orange photos mislabelled as half-ripe mango
 
 
@@ -180,6 +194,19 @@ def list_gate() -> tuple[list[str], list[tuple[Path, int]]]:
             if p.suffix.lower() in IMG_EXT:
                 firsts.setdefault(source_key(p), p)
         fruit += rng2.sample(sorted(firsts.values()), min(n, len(firsts)))
+    if NON_MANGO.exists():
+        jpgs = lambda d: sorted(d.rglob("*.jpg")) if d.exists() else []  # noqa: E731
+        fruit += jpgs(NON_MANGO / "fruits360_mango") + jpgs(SEG1 / "mango")
+        other += jpgs(SEG1 / "banana")
+        other += jpgs(NON_MANGO / "fruits360") + jpgs(NON_MANGO / "plantvillage")
+        medicinal = jpgs(NON_MANGO / "medicinal")
+        other += rng2.sample(medicinal, min(400, len(medicinal)))
+        taken = set(leaf)
+        for d in sorted((ROOT / "Mango Leaves Disease").iterdir()):
+            if d.is_dir():
+                leaf += rng2.sample(sorted(p for p in imgs(d) if p not in taken), EXTRA_LEAVES_PER_CLASS)
+    else:
+        print(f"note: {NON_MANGO} not found (run training/download_non_mango.py); training without other fruits and leaves")
     classes = TASKS["gate"]["classes"]
     return classes, [(p, 0) for p in leaf] + [(p, 1) for p in fruit] + [(p, 2) for p in other]
 

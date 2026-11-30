@@ -87,5 +87,13 @@
     "Early_ripe",
     "Partly_ripe",
     "Ripe"
-  ]
+  ],
+  "weights": {
+    "storage": "float16, cast to float32 on load",
+    "photos": 204,
+    "same_top_answer": 1.0,
+    "max_score_difference": 0.0063,
+    "max_heatmap_difference": 0.0231,
+    "size_mb": 8.48
+  }
 }

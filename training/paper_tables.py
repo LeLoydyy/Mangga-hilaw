@@ -45,8 +45,9 @@ def table_vi() -> list[str]:
             "",
             "These are within-dataset results: each dataset's test photos come from the same sources as its training "
             "photos, so they are optimistic. On 203 carabao mangoes photographed at home (not verified by an "
-            "agriculturist), the fruit-health model called only 4% Healthy at the 50% cutoff; the app therefore names a "
-            "fruit disease only at 75% confidence or more (README). A field test on the team's own photos "
+            "agriculturist), the fruit-health model called only 4% Healthy at the 50% cutoff; the app therefore shows a "
+            "fruit result below 75% confidence as \"Possibly …\" with a low-confidence warning (README). A field test "
+            "on the team's own photos "
             "(`field_test/`) is needed for real-world accuracy.", ""]
     return out
 

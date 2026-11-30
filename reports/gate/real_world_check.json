@@ -1,26 +1,65 @@
 {
  "Carabao fruits at home (fruit mode)": {
   "photos": 226,
-  "asked": 0.0,
-  "wrong mode": 0.0,
-  "not a mango": 0.0
+  "should_be_stopped": false,
+  "stopped_at_60": 0.0841,
+  "stopped_at_75": 0.0354,
+  "stopped_at_90": 0.0
+ },
+ "Fruits-360 mangoes (fruit mode)": {
+  "photos": 24,
+  "should_be_stopped": false,
+  "stopped_at_60": 0.0,
+  "stopped_at_75": 0.0,
+  "stopped_at_90": 0.0
+ },
+ "FRUIT SEG1 mangoes (piles, rotten, red) (fruit mode)": {
+  "photos": 134,
+  "should_be_stopped": false,
+  "stopped_at_60": 0.0448,
+  "stopped_at_75": 0.0149,
+  "stopped_at_90": 0.0
  },
  "Unseen mango leaves (leaf mode)": {
-  "photos": 560,
-  "asked": 0.0,
-  "wrong mode": 0.0,
-  "not a mango": 0.0
+  "photos": 400,
+  "should_be_stopped": false,
+  "stopped_at_60": 0.0,
+  "stopped_at_75": 0.0,
+  "stopped_at_90": 0.0
  },
- "Unseen non-mango photos (leaf mode)": {
+ "Unseen Caltech-101 objects (leaf mode)": {
   "photos": 730,
-  "asked": 0.8836,
-  "wrong mode": 0.0,
-  "not a mango": 0.8836
+  "should_be_stopped": true,
+  "stopped_at_60": 1.0,
+  "stopped_at_75": 0.9973,
+  "stopped_at_90": 0.9164
  },
- "Unseen non-mango photos (fruit mode)": {
+ "Unseen Caltech-101 objects (fruit mode)": {
   "photos": 730,
-  "asked": 0.8836,
-  "wrong mode": 0.0,
-  "not a mango": 0.8836
+  "should_be_stopped": true,
+  "stopped_at_60": 1.0,
+  "stopped_at_75": 0.9973,
+  "stopped_at_90": 0.9164
+ },
+ "Other fruits (Fruits-360) (fruit mode)": {
+  "photos": 333,
+  "should_be_stopped": true,
+  "stopped_at_60": 0.994,
+  "stopped_at_75": 0.988,
+  "stopped_at_90": 0.9279
+ },
+ "FRUIT SEG1 bananas (fruit mode)": {
+  "photos": 29,
+  "should_be_stopped": true,
+  "stopped_at_60": 0.931,
+  "stopped_at_75": 0.8966,
+  "stopped_at_90": 0.5862
+ },
+ "Other plants' leaves (leaf mode)": {
+  "photos": 537,
+  "should_be_stopped": true,
+  "stopped_at_60": 1.0,
+  "stopped_at_75": 1.0,
+  "stopped_at_90": 0.9609
  }
 }

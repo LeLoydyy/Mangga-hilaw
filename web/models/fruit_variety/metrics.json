@@ -171,5 +171,13 @@
     "Fajri",
     "Langra",
     "Sindhri"
-  ]
+  ],
+  "weights": {
+    "storage": "float16, cast to float32 on load",
+    "photos": 300,
+    "same_top_answer": 0.9933,
+    "max_score_difference": 0.004,
+    "max_heatmap_difference": 1.0,
+    "size_mb": 8.49
+  }
 }

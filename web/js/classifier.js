@@ -4,6 +4,7 @@
 
 ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
 // Multi-threading needs cross-origin isolation (COOP/COEP headers); fall back to one thread.
+ort.env.wasm.proxy = true; // run the AI in a background worker so the screen keeps responding
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
 const cache = new Map();
@@ -14,12 +15,52 @@ async function fetchJSON(url) {
   return r.json();
 }
 
-/** Loads (once) the model, labels and metrics for a task: 'leaf' | 'fruit_grade' | 'fruit_variety'. */
+// Download progress of the model files, so the app can show "Downloading AI models… 45%" the first
+// time instead of a frozen "Analyzing…" (each model is about 8.5 MB; after that they come from the
+// offline copy in a moment).
+const progress = new Map(); // task -> { loaded, total }
+const listeners = new Set();
+/** Calls fn({ loaded, total }) in bytes, summed over every model being loaded. Returns an unsubscribe function. */
+export function onDownloadProgress(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function report() {
+  let loaded = 0, total = 0;
+  for (const p of progress.values()) { loaded += p.loaded; total += p.total; }
+  listeners.forEach((fn) => fn({ loaded, total }));
+}
+
+async function fetchModel(url, task) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  // Content-Length can be the compressed size, so it is only used for the percentage.
+  const total = Number(r.headers.get('Content-Length')) || 0;
+  if (!r.body || !total) return new Uint8Array(await r.arrayBuffer());
+  const reader = r.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    progress.set(task, { loaded: Math.min(loaded, total), total });
+    report();
+  }
+  progress.set(task, { loaded: total, total });
+  const buf = new Uint8Array(loaded);
+  let at = 0;
+  for (const c of chunks) { buf.set(c, at); at += c.length; }
+  return buf;
+}
+
+/** Loads (once) the model, labels and metrics for a task: 'leaf' | 'fruit_disease' | 'gate' | ... */
 export function loadModel(task) {
   if (!cache.has(task)) {
     const base = new URL(`../models/${task}/`, import.meta.url).href;
     const p = Promise.all([
-      ort.InferenceSession.create(base + 'model.onnx', { executionProviders: ['wasm'] }),
+      fetchModel(base + 'model.onnx', task).then((bytes) => ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] })),
       fetchJSON(base + 'labels.json'),
       fetchJSON(base + 'metrics.json'),
     ]).then(([session, labels, metrics]) => ({ session, labels, metrics }));

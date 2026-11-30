@@ -50,7 +50,7 @@ mature-green one, and the mapping still needs validation by agricultural special
 | Fruit grade | [saurabhshahane/mango-varieties-classification](https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification), `Grading_dataset/` | Extra_Class, Class_I, Class_II, 200 each | 600 | CC BY 4.0 |
 | Fruit variety | same dataset, `Classification_dataset/` | 8 Pakistani varieties, 200 each | 1,600 | CC BY 4.0 |
 | Fruit disease | [MangoDHDS](https://data.mendeley.com/datasets/b4nrw5hyyc/1) (Mendeley Data), in `Mango Fruit Disease/` | 5 (4 diseases + Healthy), 300 each | 1,500 | CC BY 4.0 |
-| Mango check | Samples of the leaf, fruit-disease and ripeness photos; 835 real-world mango photos from two Roboflow Universe sets ([Carabao Mango](https://universe.roboflow.com/mangosort/carabao-mango-d62cf): 435 carabao mangoes; [Mango labeling](https://universe.roboflow.com/angelo-azote/mango-labeling-1zmtg): 400 mangoes held at a market; both CC BY 4.0); [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02) (not-a-mango examples, CC BY 4.0) and 44 orange photos from `Mango Fruits/` | 3 (Mango leaf, Mango fruit, Other) | about 4,690 | mixed (see each source) |
+| Mango check | Samples of the leaf, fruit-disease and ripeness photos; real-world mangoes from Roboflow Universe ([Carabao Mango](https://universe.roboflow.com/mangosort/carabao-mango-d62cf): 435 carabao mangoes; [Mango labeling](https://universe.roboflow.com/angelo-azote/mango-labeling-1zmtg): 900 mangoes held at a market; [FRUIT SEG1](https://universe.roboflow.com/sansan-5p4nm/fruit-seg1): 301 mangoes and 119 bananas cut from fruit piles; all CC BY 4.0); not-a-mango examples: [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02) objects (CC BY 4.0), 888 other fruits from [Fruits-360](https://huggingface.co/datasets/PedroSampaio/fruits-360) (MIT; its 64 mango photos count as mango), 687 crop leaves from [PlantVillage](https://huggingface.co/datasets/geraldmc/plantvillage-full) (CC0), 400 leaves of 6 tropical plants ([medicinal leaf species](https://huggingface.co/datasets/Project-AgML/medicinal_leaf_species_classification), CC BY 4.0) and 44 orange photos from `Mango Fruits/` | 3 (Mango leaf, Mango fruit, Other) | about 8,450 | mixed (see each source) |
 | Fruit ripeness | `Mango Fruits/` in this repository (Roboflow export) | 4 stages: Unripe 206, Early ripe 200, Partly ripe 158, Ripe 204 distinct photos | 1,386 files (768 distinct photos) | **Unknown: source not recorded** |
 
 **About the ripeness photos (`Mango Fruits/`):** the folder names are not reliable labels. The folders mix
@@ -96,14 +96,31 @@ never saw during training or model selection.
 
 | Model | Test images | Test accuracy | Macro F1 | Model size |
 |---|---:|---:|---:|---:|
-| Leaf disease (8 classes) | 599 | **100.0%** | 1.000 | 16.8 MB |
-| Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 16.8 MB |
-| Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 16.8 MB |
-| Fruit disease (5 classes) | 225 | **93.3%** | 0.932 | 16.8 MB |
-| Mango check (leaf / fruit / other) | 701 | **100%** | 1.000 | 16.8 MB |
-| Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 16.8 MB |
+| Leaf disease (8 classes) | 599 | **100.0%** | 1.000 | 8.5 MB |
+| Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 8.5 MB |
+| Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 8.5 MB |
+| Fruit disease (5 classes) | 225 | **93.3%** | 0.932 | 8.5 MB |
+| Mango check (leaf / fruit / other) | 1,267 | **99.9%** | 0.999 | 8.5 MB |
+| Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 8.5 MB |
 
 In-browser inference takes about 60–100 ms per photo (measured in desktop Chrome).
+
+### Download size and speed
+
+The models are stored with 16-bit weights (`python training/shrink_models.py`, run after training): 8.5 MB
+instead of 16.8 MB each, so a first fruit scan downloads about 48 MB (AI runtime 14 MB + 4 models) instead of
+81 MB. The weights are turned back into 32-bit numbers when the app loads a model, so the computation is
+unchanged: on each model's test photos the top answer stayed the same for 100% of photos (99.3% for the
+unused variety model) and no score moved by more than 0.006 (`"weights"` in each `metrics.json`). 8-bit
+weights (4 times smaller) were tried and rejected: they changed the top answer for up to 9% of photos.
+
+The app also:
+- shows "Downloading AI models… 45% (first time only)" under the camera and on the busy screen, instead of a
+  frozen "Analyzing…", while the models download;
+- runs the AI in a background worker (`ort.env.wasm.proxy`), so the screen keeps responding: in desktop Chrome
+  the longest freeze during a fruit scan went from 314 ms to 54 ms (several times longer on a phone);
+- tells users who opened it inside Messenger, Facebook or Instagram to open it in Chrome: those built-in
+  browsers often do not keep the offline copy, so the models download again on every visit.
 
 ### How to read these numbers (important)
 
@@ -161,29 +178,48 @@ three green mangoes, which the check called "Mango fruit" at 69%). On 226 real c
 home, the first mango check asked "this looks like a mango leaf" for 5.8% (13 photos) at 60%, against 0.4% at
 90%; each costs one tap ("Analyze as fruit anyway"). The retrained check below asks for none of them.
 
-### Mango check: real-world fruit photos (added November 2026)
+### Mango check: real-world mangoes, other fruits and other leaves (added November–December 2026)
 
-The first mango check learned "mango fruit" only from close-ups on plain backgrounds, so it often questioned
-real carabao photos. It was retrained with 835 real-world mango photos from Roboflow Universe (one copy per
-original photo): all 435 of "Carabao Mango" (single carabao mangoes on plain surfaces) and 400 of "Mango
-labeling" (mangoes held in a hand in front of market stalls). Their labels (a box around each fruit;
-artificial or natural ripening) are not used: the photos only count as "Mango fruit". They have no disease
-or ripeness labels, so they cannot train the disease or ripeness models.
+The first mango check learned "mango fruit" only from close-ups on plain backgrounds and "not a mango" only
+from everyday objects (Caltech-101), so it questioned real carabao photos and let **other fruits and other
+plants' leaves through as mangoes** (a lansones and a guava-like leaf were analysed as mango). It was
+retrained with:
+
+- **Real-world mangoes** (as "Mango fruit"): 435 "Carabao Mango", 900 "Mango labeling" (one copy per original
+  photo), 301 mangoes cut from FRUIT SEG1 fruit piles (`training/crop_fruit_seg1.py`; unripe to rotten, cut
+  and red-skinned) and Fruits-360's 64 mango photos. Their own labels are not used, and they have no disease or
+  ripeness labels, so they cannot train the disease or ripeness models.
+- **Other fruits and leaves** (as "Other", `training/download_non_mango.py`): 888 photos of 111 fruits and
+  vegetables (Fruits-360, including lychee, rambutan, salak, mangosteen, kumquat and physalis, the closest to
+  lansones in the set), 119 bananas from FRUIT SEG1, 687 leaves of 14 crops (PlantVillage) and 400 leaves of 6
+  tropical plants (neem, curry leaf, mint and others).
+- **More mango leaves**: 250 MangoLeafBD photos per class instead of 150.
 
 Checked with `python training/check_gate.py` on photos none of the models trained on, with the app's rules
 (questions at 60% for the wrong mode, 90% for "not a mango"); results in `reports/gate/real_world_check.json`:
 
-| Photos (mode) | First check | **Retrained (used)** | Retrained + background replacement |
+| Photos (mode) | First check | Real-world mangoes only | **Used now** |
 |---|---:|---:|---:|
-| 226 carabao fruits at home (fruit): unnecessary question | 8.8% | **0.0%** | 0.0% |
-| 560 unseen MangoLeafBD leaves (leaf): unnecessary question | 0.0% | **0.0%** | 0.0% |
-| 730 unseen Caltech-101 photos: question asked (wanted) | 91.0% | **88.4%** | 83.0% |
+| 226 carabao fruits at home (fruit): unnecessary question | 8.8% | 0.0% | **0.0%** |
+| 134 mangoes from FRUIT SEG1 piles, incl. rotten and red (fruit): unnecessary question | – | 3.7% | **0.0%** |
+| 24 Fruits-360 mangoes (fruit): unnecessary question | – | 16.7% | **0.0%** |
+| 400 unseen MangoLeafBD leaves (leaf): unnecessary question | 0.0% | 0.0% | **0.0%** |
+| 333 other fruits, Fruits-360 (fruit): stopped (wanted) | – | 19.5% | **92.8%** |
+| 29 bananas from FRUIT SEG1 (fruit): stopped (wanted) | – | 6.9% | **58.6%** |
+| 537 other plants' leaves (leaf): stopped (wanted) | – | 8.4% | **96.1%** |
+| 730 unseen Caltech-101 objects: stopped (wanted) | 91.0% | 88.4% | **91.6%** |
 
-The retrained check is used: it no longer questions real carabao fruits, at the cost of letting slightly more
-non-mango photos through (those then get a "Possibly …" result). Background replacement (`--bg-prob 0.4`,
-used for the first check) made the non-mango catch rate worse, so it is no longer used. One caveat: no
-real-world leaf photos were available, so leaves are only checked on MangoLeafBD-style photos; a healthy leaf
-photographed on a wooden table still passed (63% "Mango leaf", 29% "Other").
+A version trained with other fruits and leaves but without the FRUIT SEG1 mangoes took rotten, cut and
+red-skinned mangoes for other fruits (9.4% of FRUIT SEG1 mangoes stopped), so it was not used. Background
+replacement (`--bg-prob 0.4`, used for the first check) lowered the non-mango catch rate and is no longer used.
+
+The "not a mango" cutoff stays at 90%. A lower cutoff would stop nearly every other fruit and leaf (98.8% and
+100% at 75%), but it would also start questioning real mangoes (3.5% of the carabao home photos at 75%), and
+the one real-world mango leaf available (on a wooden table) is now only 35% "Mango leaf" against 51% "Other":
+it still passes at 90%, but leaves photographed on busy backgrounds are the weak spot. On the team's own
+screenshots, the lansones (91% "Other") and one non-mango leaf (91%) are now stopped; a second, long and
+narrow non-mango leaf is still taken for a mango leaf (80%). Real-world mango and non-mango leaf photos from
+the field test would be the best next data.
 
 A Roboflow set named "Carabao Diseases" was also checked and **not used**: all 7,139 of its photos are copies
 of MangoLeafBD (same file names and disease labels; 3,981 originals plus flipped and rotated copies), so it
@@ -323,8 +359,10 @@ python training/train.py --task fruit_disease
 python training/download_other_images.py      # Caltech-101 for the mango check
 # Real-world fruit photos for the mango check: export "Carabao Mango" and "Mango labeling" from Roboflow Universe
 # (YOLO format) and unzip them into data/downloads/user/carabao-mango and data/downloads/user/mango-labeling.
+python training/download_non_mango.py         # other fruits and leaves for the mango check (Hugging Face, ~1.5 GB)
 python training/train.py --task gate
 python training/check_gate.py                 # the mango check on photos it never saw
+python training/shrink_models.py              # 16-bit weights: half the download, same answers (checked)
 ```
 
 A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run writes the model into
@@ -364,6 +402,15 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 - Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). *Caltech 101.* CaltechDATA. doi:10.22002/D1.20086 (CC BY 4.0)
 - "Carabao Mango" (Roboflow Universe, mangosort/carabao-mango-d62cf) and "Mango labeling" (Roboflow Universe,
   angelo-azote/mango-labeling-1zmtg, version 2), both CC BY 4.0: real-world fruit photos for the mango check.
+- "FRUIT SEG1" (Roboflow Universe, sansan-5p4nm/fruit-seg1, CC BY 4.0): mangoes and bananas cut from fruit piles,
+  for the mango check.
+- H. Mureșan and M. Oltean (2018). *Fruit recognition from images using deep learning.* Acta Univ. Sapientiae,
+  Informatica 10(1), 26–42 (Fruits-360; Hugging Face copy PedroSampaio/fruits-360, MIT): other fruits for the mango check.
+- D. P. Hughes and M. Salathé (2015). *An open access repository of images on plant health to enable the
+  development of mobile disease diagnostics.* arXiv:1511.08060 (PlantVillage; Hugging Face copy
+  geraldmc/plantvillage-full, CC0): other crops' leaves for the mango check.
+- Medicinal leaf species classification (Hugging Face Project-AgML/medicinal_leaf_species_classification, CC BY 4.0):
+  leaves of 6 tropical plants for the mango check.
 - Home photos for the rough real-world check: "Defect Detection Thesis" by shiloh on Roboflow Universe (CC BY 4.0),
   not included in this repository.
 - MobileNetV3 (Howard et al., 2019) via torchvision; ONNX Runtime Web (MIT License).

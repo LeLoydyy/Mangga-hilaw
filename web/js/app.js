@@ -1,4 +1,4 @@
-import { classify, heatmapImage, loadModel } from './classifier.js';
+import { classify, heatmapImage, loadModel, onDownloadProgress } from './classifier.js';
 import { cameraSupported, captureFrame, fileToImage, startCamera, stopCamera, thumbnail } from './camera.js';
 import { allScans, clearScans, deleteScan, getScan, saveScan } from './history.js';
 import { DRAFT, LANG, LANGUAGES, setLanguage, t } from './i18n.js';
@@ -26,13 +26,19 @@ const FRUIT_DISEASE_CONFIDENT = 0.85;
 // check wrongly stopped 23-38% of real mango photos at 60% and 2-3% at 90% (see README).
 const GATE_CUTOFF = 0.9;
 // A fruit photographed in leaf mode (or the reverse) gets a nonsense answer from the wrong model, so
-// "this looks like a mango fruit/leaf" is asked from 60%. With the check retrained on real-world mango
-// photos, no question is asked for 226 real carabao fruits at home, and 88% of unseen non-mango photos are
-// stopped (training/check_gate.py, README).
+// "this looks like a mango fruit/leaf" is asked from 60%. With the check retrained on real-world mangoes and
+// on other fruits and leaves, at these cutoffs no question is asked for real carabao, rotten or red mangoes
+// or unseen mango leaves, while 93% of other fruits, 96% of other leaves and 92% of everyday objects are
+// stopped (training/check_gate.py, README). 75% would stop more of them but starts questioning real mangoes.
 const WRONG_MODE_CUTOFF = 0.6;
 const GATE_EXPECTED = { leaf: 'Mango leaf', fruit: 'Mango fruit' };
 
 const $view = document.getElementById('view');
+
+// Messenger, Facebook and Instagram open links in their own built-in browser, which often does not keep
+// the offline copy: the AI models are then downloaded again on every visit, so scans feel slow.
+const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\//i.test(navigator.userAgent);
+const inAppNote = () => (IN_APP_BROWSER ? `<p class="draft-note in-app">${icon('warn')}<span>${t('You opened AgriVision inside Messenger or Facebook, so the AI may download again every time and scans are slower. Tap the menu (⋯) and choose "Open in browser" (Chrome).')}</span></p>` : '');
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -98,6 +104,7 @@ views.home = async () => {
     else counts.issues++;
   }
   return `
+    ${inAppNote()}
     <section class="hero">
       <div class="hero-text">
         <h1>${t("Check your mango's health in seconds")}</h1>
@@ -141,9 +148,11 @@ views.scan = async (mode) => {
   const live = cameraSupported();
   views.scan.mount = () => mountScan(mode, live);
   return `
+    ${inAppNote()}
     ${scannerModeToggle(mode)}
     ${cameraViewfinder(mode, live)}
     ${cameraControls(live)}
+    <p class="model-status" id="modelStatus" role="status" hidden></p>
     <p class="hint">${mode === 'leaf'
       ? t('Detects: Anthracnose, Bacterial black spot, Cutting weevil, Die back, Gall midge, Powdery mildew, Sooty mold, or Healthy.')
       : t('Detects: Anthracnose, Bacterial black spot, Scab, Stem-end rot, or Healthy. Also estimates harvest readiness from the maturity stage and grades quality.')}</p>`;
@@ -151,6 +160,8 @@ views.scan = async (mode) => {
 
 // The variety model (8 Pakistani varieties only) is not run: it cannot recognise Philippine varieties.
 const SCAN_TASKS = { leaf: ['leaf'], fruit: ['fruit_disease', 'fruit_grade', 'ripeness'] };
+
+let unsubscribeProgress = null;
 
 async function mountScan(mode, live) {
   const busy = document.getElementById('busy');
@@ -163,7 +174,25 @@ async function mountScan(mode, live) {
     controls.forEach((c) => { c.disabled = !!text; });
   };
 
+  // The first time, the models are downloaded (about 8.5 MB each): show how far that is, under the
+  // camera and on the busy overlay, so the app never looks frozen.
+  let ready = false;
+  const status = document.getElementById('modelStatus');
+  const downloading = ({ loaded, total }) => {
+    if (ready || !total) return;
+    const p = `${Math.floor((loaded / total) * 100)}%`;
+    status.hidden = false;
+    status.textContent = t('Downloading AI models… {p} (first time only)', { p });
+    if (!busy.hidden) busyText.textContent = status.textContent;
+  };
+  unsubscribeProgress?.();
+  unsubscribeProgress = onDownloadProgress(downloading);
   const modelsReady = Promise.all(['gate', ...SCAN_TASKS[mode]].map(loadModel));
+  modelsReady.then(() => {
+    ready = true;
+    status.hidden = true;
+    unsubscribeProgress?.();
+  }, () => {});
   modelsReady.catch((e) => toast(t('Could not load the AI model: {msg}', { msg: e.message })));
 
   const video = document.getElementById('video');
@@ -235,8 +264,11 @@ async function mountScan(mode, live) {
     working = true;
     const started = performance.now();
     try {
-      setBusy(t('Analyzing…'));
+      setBusy(ready ? t('Analyzing…') : t('Getting the AI ready…'));
       await modelsReady;
+      setBusy(t('Analyzing…'));
+      // Let the spinner and text appear before the models keep the phone busy for a moment.
+      await new Promise((r) => setTimeout(r, 30));
       if (scanMode !== mode) await Promise.all(SCAN_TASKS[scanMode].map(loadModel));
       if (!skipCheck) {
         const gate = (await classify('gate', source)).preds[0];

@@ -706,3 +706,6 @@ html.lite .glass-dark, html.lite .header-glass, html.lite .tabbar, html.lite .se
 .low-mark { color: inherit; }
 .badge.low .low-mark { background: rgb(0 0 0 / .12); }
 .btn.retake { margin: 10px 0 2px; }
+
+/* First-time model download progress under the camera */
+.model-status { margin: 0 0 6px; text-align: center; font-size: var(--fs-small); font-weight: 600; color: var(--c-mango); text-shadow: 0 1px 3px rgb(0 0 0 / .7); }

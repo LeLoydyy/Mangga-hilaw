@@ -171,5 +171,13 @@
     "Healthy",
     "Powdery Mildew",
     "Sooty Mould"
-  ]
+  ],
+  "weights": {
+    "storage": "float16, cast to float32 on load",
+    "photos": 300,
+    "same_top_answer": 1.0,
+    "max_score_difference": 0.0016,
+    "max_heatmap_difference": 0.0395,
+    "size_mb": 8.49
+  }
 }
