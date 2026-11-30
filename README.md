@@ -155,6 +155,12 @@ The mango check is easy on its own test photos (100%), so its cutoff was chosen 
 At 90%, 96-98% of the carabao home photos pass straight through; the rest can still be analyzed with
 "Analyze anyway".
 
+A **wrong mode** (a fruit photographed in leaf mode, or the reverse) uses a lower cutoff, **60%**, because the
+wrong model then gives a confident-looking nonsense answer (for example a leaf disease named on a photo of
+three green mangoes, which the check called "Mango fruit" at 69%). On 226 real carabao fruit photos taken at
+home, "this looks like a mango leaf" then appears for 5.8% (13 photos), against 0.4% at 90%; each costs one
+tap ("Analyze as fruit anyway").
+
 ### Where the model looks (Grad-CAM heatmaps)
 
 Every model also outputs a **Grad-CAM heatmap**: a map of which parts of the photo pushed the model
