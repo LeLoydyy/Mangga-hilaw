@@ -19,7 +19,6 @@ export default {
     Back: 'Balik',
     Main: 'Panguna nga nabigasyon',
     Home: 'Home',
-    Scan: 'Scan',
     'Start a scan': 'Sugdi ang scan',
     History: 'History',
     Datasets: 'Datasets',
@@ -40,9 +39,6 @@ export default {
     'Mango leaf': 'Dahon sa mangga',
     'Mango fruit': 'Bunga sa mangga',
     Healthy: 'Himsog',
-    'Not sure': 'Dili sigurado',
-    'Likely {name}': 'Lagmit {name}',
-    'Uncertain result': 'Dili siguradong resulta',
     'Scan again': 'Scan pag-usab',
     Delete: 'Papasa',
     'All scan types are now available offline.': 'Magamit na ang tanang klase sa scan bisan walay internet.',
@@ -79,8 +75,6 @@ export default {
     'Live camera preview': 'Live nga panan-aw sa camera',
     'Tap the white button to open your camera, or pick a photo from the Gallery.':
       'Pindota ang puti nga button aron maablihan ang camera, o pagpili og litrato gikan sa Gallery.',
-    'Place the leaf inside the frame': 'Ibutang ang dahon sulod sa frame',
-    'Place the mango fruit inside the frame': 'Ibutang ang bunga sa mangga sulod sa frame',
     'Loading AI model…': 'Gi-load ang AI model…',
     Gallery: 'Gallery',
     'Choose a photo from the gallery': 'Pagpili og litrato gikan sa gallery',
@@ -127,15 +121,12 @@ export default {
     'analyzed in {s} s on this device': 'nasusi sulod sa {s} s niining device',
     "Confidence is the model's own score, not a guarantee.": 'Ang kasiguroan maoy kaugalingong iskor sa model, dili garantiya.',
     'Scanned mango {what}': 'Na-scan nga {what} sa mangga',
-    "The AI's best guess is only {p} confident. Capture a clearer image or seek assistance from an agricultural specialist.":
-      'Ang labing duol nga tag-na sa AI adunay {p} ra nga kasiguroan. Pagkuha og mas klaro nga litrato o pangayo og tabang sa usa ka agricultural specialist.',
     'Photograph one {what} on a plain, light background.': 'Kuhai og litrato ang usa ka {what} sa yano ug hayag nga background.',
     'Move closer and use good daylight; avoid blur and shadows.':
       'Duol pa ug gamita ang maayong kahayag sa adlaw; likayi ang malabo ug may anino.',
     'Condition description': 'Paghulagway sa kahimtang',
     'Cause:': 'Hinungdan:',
     'Signs to look for': 'Mga timailhan nga pangitaon',
-    'What to do next': 'Unsa ang sunod buhaton',
     'View recommendations': 'Tan-awa ang mga rekomendasyon',
     'Where the AI looked': 'Asa mitan-aw ang AI',
     'Heatmap of the areas of the photo that influenced the result':
@@ -152,14 +143,11 @@ export default {
     'The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.':
       'Walo (8) ka variety gikan sa Pakistan ra ang nahibal-an sa variety model. Wala sa training data ang mga lokal nga variety sama sa Carabao o Pico, busa isipa kini nga labing susama lamang, dili siguradong pag-ila.',
     'Quality grade': 'Grado sa kalidad',
-    'best guess {name}, {p}': 'labing duol nga tag-na {name}, {p}',
     'Based on visible skin quality (Codex mango classes), not on taste or ripeness.':
       'Base sa makitang kalidad sa panit (mga klase sa Codex para sa mangga), dili sa lami o pagkahinog.',
 
     // harvest readiness
     'Harvest readiness': 'Kaandam sa pag-ani',
-    'Capture a clearer image or seek assistance. Best guess: {name}, {p}.':
-      'Pagkuha og mas klaro nga litrato o pangayo og tabang. Labing duol nga tag-na: {name}, {p}.',
     'Estimated time until harvest': 'Banabana nga panahon sa dili pa anihon',
     'Maturity stage: <b>{stage}</b> · skin colour {name}, {p}': 'Yugto sa edad: <b>{stage}</b> · kolor sa panit {name}, {p}',
     'Maturity stages from unripe to ripe': 'Mga yugto sa pagkahinog gikan hilaw hangtod hinog',
@@ -169,7 +157,6 @@ export default {
 
     // recommendations
     'Recommendations for this {what}': 'Mga rekomendasyon para niining {what}',
-    'Capture a clearer image or seek assistance.': 'Pagkuha og mas klaro nga litrato o pangayo og tabang.',
     'Photograph one {what} filling most of the frame, on a plain, light background, in daylight.':
       'Kuhai og litrato ang usa ka {what} nga mopuno sa kadaghanan sa frame, sa yano ug hayag nga background, sa kahayag sa adlaw.',
     'If the problem looks serious or spreads, show the {what} to your Municipal Agriculture Office or an agricultural technician.':
@@ -286,9 +273,22 @@ export default {
       'Draft pa lamang ang mga hubad sa Filipino ug Cebuano ug wala pa masusi sa mga lumad nga mamumulong niini. Ang mga rekomendasyon bahin sa kemikal, gidaghanon ug panahon sa paggamit kinahanglan kanunay kumpirmahon sa inyong Municipal Agriculture Office.',
 
     // compact result screen, datasets note
+    'Likely {name}': 'Lagmit {name}',
+    'Possibly {name}': 'Basin {name}',
+    'High confidence': 'Taas ang kasiguroan',
+    'Medium confidence': 'Tunga-tunga ang kasiguroan',
+    'About': 'Mahitungod',
+    'Confirm this result first': 'Kumpirmaha una kining resulta',
+    'The AI is not very sure about this result. Retake the photo, and confirm with an agricultural technician before using any chemical.':
+      'Dili kaayo sigurado ang AI niining resulta. Kuhaa pag-usab ang hulagway, ug kumpirmaha sa usa ka agricultural technician sa dili pa mogamit og bisan unsang kemikal.',
+    'How to get a surer result': 'Unsaon pagkuha og mas sigurado nga resulta',
+    'Retake photo': 'Kuhaa pag-usab ang hulagway',
+    'Place the leaf inside the frame, on plain paper':
+      'Ibutang ang dahon sulod sa frame, ibabaw sa yano nga papel',
+    'Place the mango inside the frame, on plain paper':
+      'Ibutang ang mangga sulod sa frame, ibabaw sa yano nga papel',
     'Enlarge photo': 'Padak-a ang hulagway',
     'Low confidence': 'Ubos ang kasiguroan',
-    'Best guess: {name} ({p})': 'Labing duol nga tag-na: {name} ({p})',
     'Measured on photos from the same dataset, not on your own photos. Expect lower accuracy in the field.':
       'Gisukod gamit ang mga hulagway gikan sa parehas nga dataset, dili sa imong kaugalingong mga hulagway. Paabota nga mas ubos ang katukma sa uma.',
   },

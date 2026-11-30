@@ -9,7 +9,7 @@ The AI models run **inside the phone's browser**, so the app works offline and p
 | **Fruit** | Healthy, or one of 4 diseases: **Anthracnose**, **Bacterial Canker**, **Scab**, **Stem End Rot**, with cause, symptoms and recommended actions. Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Variety is not identified (see Limitations). |
 | **Any photo** | A quick "is this a mango?" check first: if the photo clearly is not a mango leaf or fruit, or is a leaf in fruit mode (or the reverse), the app says so and offers to retake, switch mode or analyze anyway. |
 
-Other features: live camera or gallery upload, confidence score with an "unsure, please retake" guard,
+Other features: live camera or gallery upload, a confidence level on every result (High: "Anthracnose", Medium: "Likely Anthracnose", Low: "Possibly Anthracnose" with a retake button and a reminder to confirm before using chemicals),
 on-device scan history with a monitoring summary, a **Datasets** page showing sources, class counts,
 data-quality checks and test metrics, and installable to the home screen.
 
@@ -139,8 +139,8 @@ Retraining with the fruit cut out and pasted onto generated backgrounds (`traini
 app's 75% cutoff rose from 4% to 7% and test accuracy fell from 93.3% to 92.9%, so the shipped model is
 trained without it. The gap is lighting, cameras and local fruit, not only the background.
 Rerun the check with `python training/check_home_photos.py <folder of the Roboflow COCO export>`. The app
-therefore names a fruit disease only at 75% confidence or more, and otherwise asks for a retake on a plain
-background. Real-world fruit-disease accuracy needs local training photos; see the field test below.
+therefore calls a fruit disease result below 75% confidence "Possibly …" (low confidence), asks for a retake
+on a plain background, and tells the user to confirm with a technician before using any chemical. Real-world fruit-disease accuracy needs local training photos; see the field test below.
 
 ### Mango check: choosing the cutoff
 
@@ -300,7 +300,7 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 - Training photos are **single leaves/fruits on plain backgrounds**. Photos of whole trees or cluttered
   backgrounds are less reliable, so the app tells users to photograph one leaf or fruit on a plain surface.
 - The fruit disease model knows 4 diseases from Indian mangoes photographed close-up on white backgrounds, and
-  does poorly on everyday photos (see the check on Philippine mangoes above), so it only answers above 75% confidence. Other
+  does poorly on everyday photos (see the check on Philippine mangoes above), so below 75% confidence its result is shown as "Possibly …" with a retake prompt. Other
   problems (bruises, sunburn, fruit fly damage) may be reported as the closest of these. Anthracnose and Stem End
   Rot photos are mostly ripe yellow fruit while Scab and Bacterial Canker are mostly green, so the model may partly
   use skin colour; the field test shows how much this matters.

@@ -44,11 +44,11 @@ export const monitoringSummary = ({ total, healthy, issues }) => glassCard(`
   </div>`, 'summary');
 
 /** One row of a scan list: thumbnail, scan type, date, result badge. */
-export const recentScanItem = ({ id, thumb, type, time, status, result }) => `
+export const recentScanItem = ({ id, thumb, type, time, status, result, low = false, lowText = '' }) => `
   <li data-search="${esc(`${type} ${result}`.toLowerCase())}"><a href="#result/${id}">
     <img src="${thumb}" alt="" width="44" height="44" loading="lazy">
     <span class="grow"><b>${esc(type)}</b><small>${esc(fmtDate(time))}</small></span>
-    ${statusBadge(status, result)}
+    <span class="badge ${status}${low ? ' low' : ''}">${esc(result)}${low ? `<span class="sr-only"> (${esc(lowText)})</span><i class="low-mark" aria-hidden="true">?</i>` : ''}</span>
   </a></li>`;
 
 export const confidenceBar = (p) => `
@@ -59,16 +59,16 @@ export const confidenceBar = (p) => `
 
 /**
  * Main result panel: coloured stripe, photo thumbnail (tap to enlarge), status icon + badge,
- * result name, an optional line under it, confidence.
+ * confidence chip, result name, an optional line under it, confidence bar.
  */
-export const detectionResultCard = ({ status, statusText, title, prob, photo = '', photoAlt = '', sub = '', note = '' }) => `
+export const detectionResultCard = ({ status, statusText, chip = '', title, prob, photo = '', photoAlt = '', sub = '', note = '' }) => `
   <section class="result-head ${status}${photo ? ' has-photo' : ''}" aria-labelledby="result-title">
     ${photo ? `<button type="button" class="thumb-btn" data-zoom aria-expanded="false" aria-label="${esc(t('Enlarge photo'))}">
       <img src="${photo}" alt="${esc(photoAlt)}"></button>` : ''}
     <div class="result-main">
       <div class="result-status">
         <span class="status-ico ${status}">${icon(STATUS_ICON[status] || 'info')}</span>
-        ${statusBadge(status, statusText, true)}
+        ${statusBadge(status, statusText, true)}${chip}
       </div>
       <h1 id="result-title">${esc(title)}</h1>
       ${sub}
@@ -108,7 +108,7 @@ export const cameraViewfinder = (mode, live) => `
     ${live ? `<video id="video" playsinline muted aria-label="${esc(t('Live camera preview'))}"></video>` : ''}
     <div class="guide" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
     <div class="nocam-msg" id="nocamMsg" ${live ? 'hidden' : ''}>${icon('camera')}<p id="nocamText">${live ? '' : t('Tap the white button to open your camera, or pick a photo from the Gallery.')}</p></div>
-    <p class="guide-pill">${mode === 'leaf' ? t('Place the leaf inside the frame') : t('Place the mango fruit inside the frame')}</p>
+    <p class="guide-pill">${mode === 'leaf' ? t('Place the leaf inside the frame, on plain paper') : t('Place the mango inside the frame, on plain paper')}</p>
     <div class="busy" id="busy" hidden><div class="spinner" aria-hidden="true"></div><p id="busyText" role="status" aria-live="assertive">${t('Loading AI model…')}</p></div>
   </div>`;
 
