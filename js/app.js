@@ -11,13 +11,15 @@ import {
   statusBadge,
 } from './ui.js';
 
-// Below this top-class probability the app refuses to give a diagnosis.
+// Every scan names its most likely result, with a confidence level that changes the wording:
+// below UNSURE "Possibly X" (low), up to CONFIDENT "Likely X" (medium), above that just "X" (high).
+// Low-confidence results also ask for a retake and a check before any chemical is used.
 const UNSURE = 0.5;
-// Between UNSURE and this value the diagnosis is phrased as "likely".
 const CONFIDENT = 0.75;
 // The fruit-disease model was trained only on close-ups on white backgrounds. On 203 healthy
 // carabao mangoes photographed at home it named a disease for 40% at the 50% cutoff, 4% at 75%,
 // while on its own test photos it still answers 88% of the time (96% correct) at 75%.
+// So below 75% a fruit disease is only "Possibly …" (low confidence), with a retake prompt.
 const FRUIT_DISEASE_UNSURE = 0.75;
 const FRUIT_DISEASE_CONFIDENT = 0.85;
 // The "is this a mango?" check (gate model) only stops a scan when it is at least this sure. At 90% it
@@ -42,36 +44,42 @@ function interpret(scan) {
   if (scan.mode === 'leaf') {
     const top = scan.leaf[0];
     const info = LEAF[top.label] || { name: top.label, status: 'disease', summary: '' };
-    if (top.prob < UNSURE) return { status: 'unsure', title: t('Not sure'), top, info };
-    return { status: info.status, title: likely(info.name, top.prob < CONFIDENT), top, info };
+    return result(info, info.name, top, UNSURE, CONFIDENT);
   }
   if (scan.disease) {
     const top = scan.disease[0];
     const info = FRUIT_DISEASE[top.label] || { name: top.label, status: 'disease', summary: '' };
-    if (top.prob < FRUIT_DISEASE_UNSURE) return { status: 'unsure', title: t('Not sure'), top, info };
-    return { status: info.status, title: likely(info.name, top.prob < FRUIT_DISEASE_CONFIDENT), top, info };
+    return result(info, info.name, top, FRUIT_DISEASE_UNSURE, FRUIT_DISEASE_CONFIDENT);
   }
   // Fruit scans saved before the fruit-disease model existed: the quality grade is the result.
   const top = scan.grade[0];
   const info = GRADE[top.label] || { name: top.label, label: top.label, status: 'warn', summary: '' };
-  if (top.prob < UNSURE) return { status: 'unsure', title: t('Not sure'), top, info };
-  return { status: info.status, title: likely(`${info.label} (${info.name})`, top.prob < CONFIDENT), top, info };
+  return result(info, `${info.label} (${info.name})`, top, UNSURE, CONFIDENT);
 }
 
-/** "Likely Anthracnose" when the model is only moderately sure. */
-const likely = (name, hedge) => (hedge ? t('Likely {name}', { name }) : name);
+function result(info, name, top, low, high) {
+  const lvl = level(top.prob, low, high);
+  return { status: info.status, level: lvl, title: hedge(name, lvl), top, info };
+}
+
+/** 'high' | 'medium' | 'low', from the top probability and the model's two cutoffs. */
+const level = (p, low = UNSURE, high = CONFIDENT) => (p >= high ? 'high' : p >= low ? 'medium' : 'low');
+/** "Anthracnose", "Likely Anthracnose" or "Possibly Anthracnose". */
+const hedge = (name, lvl) => (lvl === 'high' ? name
+  : lvl === 'medium' ? t('Likely {name}', { name }) : t('Possibly {name}', { name }));
+const LEVEL_TEXT = () => ({ high: t('High confidence'), medium: t('Medium confidence'), low: t('Low confidence') });
 const noun = (mode) => (mode === 'leaf' ? t('leaf') : t('fruit'));
 
-/** Short result text for list badges: "Healthy", "Anthracnose", "Class I", "Not sure". */
+/** Short result text for list badges: "Healthy", "Anthracnose", "Excellent". */
 function shortResult(scan, r) {
-  if (r.status === 'unsure') return t('Not sure');
   if (scan.mode === 'leaf' || scan.disease) return r.top.label === 'Healthy' ? t('Healthy') : r.info.name;
-  return r.info.name;
+  return r.info.label || r.info.name;
 }
 
 const scanItem = (s) => {
   const r = interpret(s);
-  return recentScanItem({ id: s.id, thumb: s.thumb, type: s.mode === 'leaf' ? t('Mango leaf') : t('Mango fruit'), time: s.time, status: r.status, result: shortResult(s, r) });
+  return recentScanItem({ id: s.id, thumb: s.thumb, type: s.mode === 'leaf' ? t('Mango leaf') : t('Mango fruit'), time: s.time,
+    status: r.status, result: shortResult(s, r), low: r.level === 'low', lowText: t('Low confidence') });
 };
 
 // ------------------------------------------------------------------ views
@@ -83,7 +91,7 @@ views.home = async () => {
   for (const s of scans) {
     const { status } = interpret(s);
     if (status === 'healthy') counts.healthy++;
-    else if (status !== 'unsure') counts.issues++;
+    else counts.issues++;
   }
   return `
     <section class="hero">
@@ -291,18 +299,15 @@ views.result = async (id) => {
     : scan.disease ? [t('Top predictions'), scan.disease, nameDisease]
       : [t('Quality grade scores'), scan.grade, nameGrade];
   // Most important first: what it is, then what to do, then (folded) the details.
-  let body = `<a class="btn primary wide" href="#recommend/${scan.id}">${icon('clipboard')} ${r.status === 'unsure' ? t('What to do next') : t('View recommendations')}</a>`;
+  // On a low-confidence result, retaking the photo is the main next step (yellow button in the retake card).
+  let body = `<a class="btn ${r.level === 'low' ? 'glass-dark' : 'primary'} wide" href="#recommend/${scan.id}">${icon('clipboard')} ${t('View recommendations')}</a>`;
 
-  if (r.status === 'unsure') {
-    body += glassCard(`${cardTitle(t('Uncertain result'), 'warn', 'warn')}
-      <p>${t("The AI's best guess is only {p} confident. Capture a clearer image or seek assistance from an agricultural specialist.", { p: pct(r.top.prob) })}</p>
-      <ul class="pretty-list"><li>${t('Photograph one {what} on a plain, light background.', { what })}</li><li>${t('Move closer and use good daylight; avoid blur and shadows.')}</li></ul>`, 'warn-card');
-  } else {
-    body += glassCard(`${cardTitle(t('Condition description'), 'info', 'mango')}
-      <p>${esc(info.summary)}</p>
-      ${info.cause ? `<p class="muted small"><b>${t('Cause:')}</b> ${esc(info.cause)}</p>` : ''}
-      ${info.symptoms?.length ? `<details><summary>${t('Signs to look for')}</summary><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`);
-  }
+  if (r.level === 'low') body += retakeCard(scan.mode);
+
+  body += glassCard(`${cardTitle(t('Condition description'), 'info', 'mango')}
+    <p>${esc(info.summary)}</p>
+    ${info.cause ? `<p class="muted small"><b>${t('Cause:')}</b> ${esc(info.cause)}</p>` : ''}
+    ${info.symptoms?.length ? `<details><summary>${t('Signs to look for')}</summary><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`);
 
   if (scan.ripeness) body += harvestCard(scan.ripeness);
 
@@ -327,18 +332,15 @@ views.result = async (id) => {
       <p class="muted small">${t('The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.')}</p>`);
   }
 
-  const unsure = r.status === 'unsure';
   return `
     ${detectionResultCard({
       status: r.status,
-      // "Not sure" is already the title; the badge says why.
-      statusText: unsure ? t('Low confidence') : STATUS_TEXT[r.status],
+      statusText: STATUS_TEXT[r.status],
+      chip: levelChip(r.level, true),
       title: r.title,
       prob: r.top.prob,
       photo: scan.image,
       photoAlt: t('Scanned mango {what}', { what }),
-      // Below 50% the model favours no answer, so a "best guess" would only mislead.
-      sub: unsure && r.top.prob >= UNSURE ? `<p class="best-guess">${t('Best guess: {name} ({p})', { name: esc(nameOf(r.top.label)), p: pct(r.top.prob) })}</p>` : '',
       note: `<p class="muted meta">${scan.mode === 'leaf' ? t('Leaf scan') : t('Fruit scan')} · ${esc(fmtDate(scan.time))}${
         scan.ms ? ` · ${t('analyzed in {s} s on this device', { s: (scan.ms / 1000).toFixed(1) })}` : ''}.
         ${t("Confidence is the model's own score, not a guarantee.")}</p>`,
@@ -359,14 +361,16 @@ views.recommend = async (id) => {
   const what = noun(scan.mode);
   let body = DRAFT ? draftNote() : '';
 
-  if (r.status === 'unsure') {
-    body += glassCard(`${cardTitle(t('Uncertain result'), 'warn', 'warn')}
-      <p>${t('Capture a clearer image or seek assistance.')}</p>
+  // A low-confidence result still gets its advice, but must be confirmed before acting on it.
+  if (r.level === 'low') {
+    body += glassCard(`${cardTitle(t('Confirm this result first'), 'warn', 'warn')}
+      <p>${t('The AI is not very sure about this result. Retake the photo, and confirm with an agricultural technician before using any chemical.')}</p>
       <ul class="pretty-list">
         <li>${t('Photograph one {what} filling most of the frame, on a plain, light background, in daylight.', { what })}</li>
         <li>${t('If the problem looks serious or spreads, show the {what} to your Municipal Agriculture Office or an agricultural technician.', { what })}</li>
       </ul>`, 'warn-card');
-  } else if (info.status === 'healthy') {
+  }
+  if (info.status === 'healthy') {
     if (info.tips?.length) body += listCard({ title: t('Maintenance tips'), ic: 'leaf', tone: 'ok', items: info.tips });
     if (info.prevention?.length) body += listCard({ title: t('Preventive measures'), ic: 'check', tone: 'ok', items: info.prevention });
   } else {
@@ -380,12 +384,12 @@ views.recommend = async (id) => {
     if (!info.prevention && !info.actions) body += glassCard(`<p>${esc(info.summary || '')}</p>`); // old grade-only scans
   }
 
-  if (scan.ripeness && scan.ripeness[0].prob >= UNSURE) {
+  if (scan.ripeness) {
     const h = HARVEST[scan.ripeness[0].label];
-    if (h) body += glassCard(`${cardTitle(t('Harvest'), 'mango', 'mango')}<p><b>${esc(h.when)}.</b> ${esc(h.message)}</p>`);
+    if (h) body += glassCard(`${cardTitle(t('Harvest'), 'mango', 'mango')}<p><b>${esc(h.when)}.</b> ${esc(h.message)}</p>${levelChip(level(scan.ripeness[0].prob))}`);
   }
 
-  if (r.status !== 'unsure' && info.sources?.length) {
+  if (info.sources?.length) {
     body += glassCard(`${cardTitle(t('Sources'), 'doc')}
       <ul class="pretty-list small">${info.sources.map((k) => `<li>${esc(SOURCES[k] || k)}</li>`).join('')}</ul>
       <p class="muted small">${t('These recommendations are for information only, may not cover every situation, and should be confirmed with agricultural specialists. AgriVision is a supplementary decision-support tool, not a replacement for professional diagnosis.')}</p>`);
@@ -394,8 +398,8 @@ views.recommend = async (id) => {
   return `
     <section class="result-head ${r.status} rec-head">
       <p class="muted small">${t('Recommendations for this {what}', { what })}</p>
-      <div class="result-status">${statusBadge(r.status, STATUS_TEXT[r.status], true)}</div>
-      <h1>${esc(r.status === 'unsure' ? t('Uncertain result') : info.name)}</h1>
+      <div class="result-status">${statusBadge(r.status, STATUS_TEXT[r.status], true)}${levelChip(r.level)}</div>
+      <h1>${esc(r.title)}</h1>
     </section>
     ${body}
     <div class="btn-row">
@@ -405,6 +409,16 @@ views.recommend = async (id) => {
 };
 
 const nameGrade = (l) => (GRADE[l] ? `${GRADE[l].label} (${GRADE[l].name})` : l);
+
+/** Confidence chip; hidden for high confidence unless `always`. */
+const levelChip = (lvl, always = false) => (lvl === 'high' && !always ? ''
+  : `<span class="level-chip ${lvl}"><i aria-hidden="true"></i>${esc(LEVEL_TEXT()[lvl])}</span>`);
+
+/** Low-confidence result: how to get a surer one, with a one-tap retake. */
+const retakeCard = (mode) => glassCard(`${cardTitle(t('How to get a surer result'), 'camera', 'warn')}
+  <ul class="pretty-list"><li>${t('Photograph one {what} on a plain, light background.', { what: noun(mode) })}</li>
+    <li>${t('Move closer and use good daylight; avoid blur and shadows.')}</li></ul>
+  <a class="btn primary wide retake" href="#scan/${mode}">${icon('camera')} ${t('Retake photo')}</a>`, 'warn-card');
 
 const notFound = () => emptyState({ ic: 'question', text: t('Scan not found.'), action: `<a class="btn primary" href="#home">${t('Go home')}</a>` });
 
@@ -416,13 +430,12 @@ const draftNote = () => `<p class="draft-note">${icon('warn')}<span>${t('This tr
 function gradeCard(preds) {
   const top = preds[0];
   const info = GRADE[top.label];
-  const head = top.prob < UNSURE
-    ? `<p><b>${t('Not sure')}</b> · ${t('best guess {name}, {p}', { name: esc(nameGrade(top.label)), p: pct(top.prob) })}</p>`
-    : `<p><b>${esc(likely(nameGrade(top.label), top.prob < CONFIDENT))}</b> · ${pct(top.prob)}</p>
+  const lvl = level(top.prob);
+  const head = `<p><b>${esc(hedge(nameGrade(top.label), lvl))}</b> · ${pct(top.prob)}</p>
       ${info ? `<p>${esc(info.summary)}</p>` : ''}`;
   return foldCard({
     title: t('Quality grade'), ic: 'doc', tone: 'mango',
-    peek: top.prob < UNSURE ? esc(t('Not sure')) : esc(GRADE[top.label]?.label || top.label),
+    peek: esc(hedge(GRADE[top.label]?.label || top.label, lvl)),
     inner: `${head}${barList(preds, nameGrade)}
     <p class="muted small">${t('Based on visible skin quality (Codex mango classes), not on taste or ripeness.')}</p>`,
   });
@@ -438,16 +451,13 @@ const ripeName = (l) => {
 /** Harvest readiness (paper: FR7, Table V), from the predicted maturity stage. */
 function harvestCard(preds) {
   const top = preds[0];
-  const sure = top.prob >= UNSURE;
+  const lvl = level(top.prob);
   const h = HARVEST[top.label];
   const steps = RIPENESS_ORDER.map((k) => {
-    const on = sure && k === top.label;
+    const on = k === top.label;
     return `<li class="${on ? 'on' : ''}"${on ? ' aria-current="step"' : ''}>${esc(RIPENESS[k].local)}</li>`;
   }).join('');
-  const head = !sure || !h
-    ? `<p class="harvest-when">${statusBadge('unsure', t('Uncertain result'), true)}</p>
-      <p>${t('Capture a clearer image or seek assistance. Best guess: {name}, {p}.', { name: esc(ripeName(top.label)), p: pct(top.prob) })}</p>`
-    : `<p class="harvest-when">${statusBadge(h.status, h.when, true)}</p>
+  const head = !h ? '' : `<p class="harvest-when">${statusBadge(h.status, h.when, true)}${levelChip(lvl)}</p>
       <div class="harvest-eta"><span>${t('Estimated time until harvest')}</span><b>${esc(h.eta)}</b></div>
       <p>${esc(h.message)}</p>
       <p class="muted small">${t('Maturity stage: <b>{stage}</b> · skin colour {name}, {p}', { stage: esc(h.stage), name: esc(ripeName(top.label)), p: pct(top.prob) })}</p>`;
@@ -620,7 +630,7 @@ views.language = async () => {
 };
 
 // ------------------------------------------------------------------ router
-const TOP = new Set(['home', 'scan', 'history', 'datasets']);
+const TOP = new Set(['home', 'scan', 'history', 'datasets', 'about']);
 
 async function route() {
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/');

@@ -19,7 +19,6 @@ export default {
     Back: 'Bumalik',
     Main: 'Pangunahing nabigasyon',
     Home: 'Home',
-    Scan: 'Scan',
     'Start a scan': 'Magsimula ng scan',
     History: 'History',
     Datasets: 'Datasets',
@@ -40,9 +39,6 @@ export default {
     'Mango leaf': 'Dahon ng mangga',
     'Mango fruit': 'Bunga ng mangga',
     Healthy: 'Malusog',
-    'Not sure': 'Hindi tiyak',
-    'Likely {name}': 'Posibleng {name}',
-    'Uncertain result': 'Hindi tiyak na resulta',
     'Scan again': 'Mag-scan muli',
     Delete: 'Burahin',
     'All scan types are now available offline.': 'Magagamit na ang lahat ng uri ng scan kahit walang internet.',
@@ -79,8 +75,6 @@ export default {
     'Live camera preview': 'Live na view ng camera',
     'Tap the white button to open your camera, or pick a photo from the Gallery.':
       'Pindutin ang puting button upang buksan ang camera, o pumili ng larawan mula sa Gallery.',
-    'Place the leaf inside the frame': 'Ilagay ang dahon sa loob ng frame',
-    'Place the mango fruit inside the frame': 'Ilagay ang bunga ng mangga sa loob ng frame',
     'Loading AI model…': 'Nilo-load ang AI model…',
     Gallery: 'Gallery',
     'Choose a photo from the gallery': 'Pumili ng larawan mula sa gallery',
@@ -127,15 +121,12 @@ export default {
     'analyzed in {s} s on this device': 'nasuri sa loob ng {s} s sa device na ito',
     "Confidence is the model's own score, not a guarantee.": 'Ang kumpiyansa ay sariling iskor ng model, hindi garantiya.',
     'Scanned mango {what}': 'Na-scan na {what} ng mangga',
-    "The AI's best guess is only {p} confident. Capture a clearer image or seek assistance from an agricultural specialist.":
-      'Ang pinakamalapit na hula ng AI ay may {p} na kumpiyansa lamang. Kumuha ng mas malinaw na larawan o humingi ng tulong sa isang agricultural specialist.',
     'Photograph one {what} on a plain, light background.': 'Kuhanan ang isang {what} sa payak at maliwanag na background.',
     'Move closer and use good daylight; avoid blur and shadows.':
       'Lumapit pa at gumamit ng magandang liwanag ng araw; iwasan ang malabo at may anino.',
     'Condition description': 'Paglalarawan ng kalagayan',
     'Cause:': 'Sanhi:',
     'Signs to look for': 'Mga palatandaang dapat hanapin',
-    'What to do next': 'Ano ang susunod na gagawin',
     'View recommendations': 'Tingnan ang mga rekomendasyon',
     'Where the AI looked': 'Saan tumingin ang AI',
     'Heatmap of the areas of the photo that influenced the result':
@@ -152,14 +143,11 @@ export default {
     'The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.':
       'Walong (8) variety mula Pakistan lamang ang alam ng variety model. Wala sa training data ang mga lokal na variety gaya ng Carabao o Pico, kaya ituring itong pinakakahawig lamang, hindi tiyak na pagkakakilanlan.',
     'Quality grade': 'Grado ng kalidad',
-    'best guess {name}, {p}': 'pinakamalapit na hula {name}, {p}',
     'Based on visible skin quality (Codex mango classes), not on taste or ripeness.':
       'Batay sa nakikitang kalidad ng balat (mga klase ng Codex para sa mangga), hindi sa lasa o pagkahinog.',
 
     // harvest readiness
     'Harvest readiness': 'Kahandaan sa pag-aani',
-    'Capture a clearer image or seek assistance. Best guess: {name}, {p}.':
-      'Kumuha ng mas malinaw na larawan o humingi ng tulong. Pinakamalapit na hula: {name}, {p}.',
     'Estimated time until harvest': 'Tantiyang panahon bago anihin',
     'Maturity stage: <b>{stage}</b> · skin colour {name}, {p}': 'Yugto ng gulang: <b>{stage}</b> · kulay ng balat {name}, {p}',
     'Maturity stages from unripe to ripe': 'Mga yugto ng pagkahinog mula hilaw hanggang hinog',
@@ -169,7 +157,6 @@ export default {
 
     // recommendations
     'Recommendations for this {what}': 'Mga rekomendasyon para sa {what} na ito',
-    'Capture a clearer image or seek assistance.': 'Kumuha ng mas malinaw na larawan o humingi ng tulong.',
     'Photograph one {what} filling most of the frame, on a plain, light background, in daylight.':
       'Kuhanan ang isang {what} na sumasakop sa halos buong frame, sa payak at maliwanag na background, sa liwanag ng araw.',
     'If the problem looks serious or spreads, show the {what} to your Municipal Agriculture Office or an agricultural technician.':
@@ -286,9 +273,22 @@ export default {
       'Draft pa lamang ang mga salin sa Filipino at Cebuano at hindi pa nasusuri ng mga katutubong nagsasalita nito. Ang mga rekomendasyon tungkol sa kemikal, dami at oras ng paggamit ay dapat laging kumpirmahin sa inyong Municipal Agriculture Office.',
 
     // compact result screen, datasets note
+    'Likely {name}': 'Malamang na {name}',
+    'Possibly {name}': 'Maaaring {name}',
+    'High confidence': 'Mataas ang kumpiyansa',
+    'Medium confidence': 'Katamtaman ang kumpiyansa',
+    'About': 'Tungkol',
+    'Confirm this result first': 'Kumpirmahin muna ang resultang ito',
+    'The AI is not very sure about this result. Retake the photo, and confirm with an agricultural technician before using any chemical.':
+      'Hindi gaanong tiyak ang AI sa resultang ito. Kumuha muli ng larawan, at kumpirmahin sa isang agricultural technician bago gumamit ng anumang kemikal.',
+    'How to get a surer result': 'Paano makakuha ng mas tiyak na resulta',
+    'Retake photo': 'Kumuha muli ng larawan',
+    'Place the leaf inside the frame, on plain paper':
+      'Ilagay ang dahon sa loob ng frame, sa ibabaw ng payak na papel',
+    'Place the mango inside the frame, on plain paper':
+      'Ilagay ang mangga sa loob ng frame, sa ibabaw ng payak na papel',
     'Enlarge photo': 'Palakihin ang larawan',
     'Low confidence': 'Mababa ang kumpiyansa',
-    'Best guess: {name} ({p})': 'Pinakamalapit na hula: {name} ({p})',
     'Measured on photos from the same dataset, not on your own photos. Expect lower accuracy in the field.':
       'Sinukat gamit ang mga larawan mula sa parehong dataset, hindi sa sarili mong mga larawan. Asahan ang mas mababang katumpakan sa bukid.',
   },
