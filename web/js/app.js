@@ -6,8 +6,9 @@ import {
   CHEMICAL_NOTE, FRUIT_DISEASE, GRADE, HARVEST, LEAF, MATURITY_CHECKS, RIPENESS, SOURCES, STATUS_TEXT, VARIETY,
 } from './knowledge.js';
 import {
-  cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, gateNotice, glassCard, icon,
-  listCard, loadingState, monitoringSummary, pct, recentScanItem, scanActionCard, scannerModeToggle, segmented, statusBadge,
+  cameraControls, cameraViewfinder, cardTitle, detectionResultCard, emptyState, errorState, esc, fmtDate, foldCard, gateNotice,
+  glassCard, icon, listCard, loadingState, monitoringSummary, pct, recentScanItem, scanActionCard, scannerModeToggle, segmented,
+  statusBadge,
 } from './ui.js';
 
 // Below this top-class probability the app refuses to give a diagnosis.
@@ -284,7 +285,13 @@ views.result = async (id) => {
   const r = interpret(scan);
   const info = r.info;
   const what = noun(scan.mode);
-  let body = '';
+  const nameLeaf = (l) => LEAF[l]?.name || l;
+  const nameDisease = (l) => FRUIT_DISEASE[l]?.name || l;
+  const [heading, preds, nameOf] = scan.mode === 'leaf' ? [t('Top predictions'), scan.leaf, nameLeaf]
+    : scan.disease ? [t('Top predictions'), scan.disease, nameDisease]
+      : [t('Quality grade scores'), scan.grade, nameGrade];
+  // Most important first: what it is, then what to do, then (folded) the details.
+  let body = `<a class="btn primary wide" href="#recommend/${scan.id}">${icon('clipboard')} ${r.status === 'unsure' ? t('What to do next') : t('View recommendations')}</a>`;
 
   if (r.status === 'unsure') {
     body += glassCard(`${cardTitle(t('Uncertain result'), 'warn', 'warn')}
@@ -293,30 +300,25 @@ views.result = async (id) => {
   } else {
     body += glassCard(`${cardTitle(t('Condition description'), 'info', 'mango')}
       <p>${esc(info.summary)}</p>
-      ${info.cause ? `<p class="muted"><b>${t('Cause:')}</b> ${esc(info.cause)}</p>` : ''}
-      ${info.symptoms?.length ? `<h3>${t('Signs to look for')}</h3><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`);
+      ${info.cause ? `<p class="muted small"><b>${t('Cause:')}</b> ${esc(info.cause)}</p>` : ''}
+      ${info.symptoms?.length ? `<details><summary>${t('Signs to look for')}</summary><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`);
   }
 
   if (scan.ripeness) body += harvestCard(scan.ripeness);
 
-  body += `<a class="btn primary wide" href="#recommend/${scan.id}">${icon('clipboard')} ${r.status === 'unsure' ? t('What to do next') : t('View recommendations')}</a>`;
-
   if (scan.disease) body += gradeCard(scan.grade);
 
+  body += foldCard({ title: heading, ic: 'doc', peek: `${esc(nameOf(preds[0].label))} ${pct(preds[0].prob)}`, inner: barList(preds, nameOf) });
+
   if (scan.heat) {
-    body += glassCard(`${cardTitle(t('Where the AI looked'), 'search', 'mango')}
-      <img class="heat-img" src="${scan.heat}" alt="${esc(t('Heatmap of the areas of the photo that influenced the result'))}" width="320" height="320">
+    body += foldCard({
+      title: t('Where the AI looked'), ic: 'search', tone: 'mango', cls: 'heat-card',
+      inner: `<img class="heat-img" src="${scan.heat}" alt="${esc(t('Heatmap of the areas of the photo that influenced the result'))}" width="320" height="320">
       <div class="heat-legend" aria-hidden="true"><span>${t('Less')}</span><i></i><span>${t('More influence')}</span></div>
       <p class="small">${t('Red areas influenced the result the most. They should be on the spots, damage or skin of the {what}.', { what })}</p>
-      <p class="muted small">${t('If the red is mostly on the background, the AI may be judging the surface instead of the {what}: retake the photo on a plain surface and trust this result less.', { what })}</p>`, 'heat-card');
+      <p class="muted small">${t('If the red is mostly on the background, the AI may be judging the surface instead of the {what}: retake the photo on a plain surface and trust this result less.', { what })}</p>`,
+    });
   }
-
-  const nameLeaf = (l) => LEAF[l]?.name || l;
-  const nameDisease = (l) => FRUIT_DISEASE[l]?.name || l;
-  const [heading, preds, nameOf] = scan.mode === 'leaf' ? [t('Top predictions'), scan.leaf, nameLeaf]
-    : scan.disease ? [t('Top predictions'), scan.disease, nameDisease]
-      : [t('Quality grade scores'), scan.grade, nameGrade];
-  body += glassCard(`${cardTitle(heading)}${barList(preds, nameOf)}`);
 
   if (scan.variety) { // scans saved before the variety card was retired
     const v = scan.variety[0];
@@ -325,14 +327,19 @@ views.result = async (id) => {
       <p class="muted small">${t('The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.')}</p>`);
   }
 
+  const unsure = r.status === 'unsure';
   return `
-    <figure class="result-photo"><img src="${scan.image}" alt="${esc(t('Scanned mango {what}', { what }))}"></figure>
     ${detectionResultCard({
       status: r.status,
-      statusText: STATUS_TEXT[r.status],
+      // "Not sure" is already the title; the badge says why.
+      statusText: unsure ? t('Low confidence') : STATUS_TEXT[r.status],
       title: r.title,
       prob: r.top.prob,
-      note: `<p class="muted small meta">${scan.mode === 'leaf' ? t('Leaf scan') : t('Fruit scan')} · ${esc(new Date(scan.time).toLocaleString([LANG.locale, 'en-PH']))}${
+      photo: scan.image,
+      photoAlt: t('Scanned mango {what}', { what }),
+      // Below 50% the model favours no answer, so a "best guess" would only mislead.
+      sub: unsure && r.top.prob >= UNSURE ? `<p class="best-guess">${t('Best guess: {name} ({p})', { name: esc(nameOf(r.top.label)), p: pct(r.top.prob) })}</p>` : '',
+      note: `<p class="muted meta">${scan.mode === 'leaf' ? t('Leaf scan') : t('Fruit scan')} · ${esc(fmtDate(scan.time))}${
         scan.ms ? ` · ${t('analyzed in {s} s on this device', { s: (scan.ms / 1000).toFixed(1) })}` : ''}.
         ${t("Confidence is the model's own score, not a guarantee.")}</p>`,
     })}
@@ -413,8 +420,12 @@ function gradeCard(preds) {
     ? `<p><b>${t('Not sure')}</b> · ${t('best guess {name}, {p}', { name: esc(nameGrade(top.label)), p: pct(top.prob) })}</p>`
     : `<p><b>${esc(likely(nameGrade(top.label), top.prob < CONFIDENT))}</b> · ${pct(top.prob)}</p>
       ${info ? `<p>${esc(info.summary)}</p>` : ''}`;
-  return glassCard(`${cardTitle(t('Quality grade'), 'doc', 'mango')}${head}${barList(preds, nameGrade)}
-    <p class="muted small">${t('Based on visible skin quality (Codex mango classes), not on taste or ripeness.')}</p>`);
+  return foldCard({
+    title: t('Quality grade'), ic: 'doc', tone: 'mango',
+    peek: top.prob < UNSURE ? esc(t('Not sure')) : esc(GRADE[top.label]?.label || top.label),
+    inner: `${head}${barList(preds, nameGrade)}
+    <p class="muted small">${t('Based on visible skin quality (Codex mango classes), not on taste or ripeness.')}</p>`,
+  });
 }
 
 const RIPENESS_ORDER = Object.keys(RIPENESS);
@@ -535,9 +546,11 @@ function datasetCard(d, m) {
     ${m ? `<div class="stats">
       <div class="stat ok"><span class="stat-label">${t('Test accuracy')}</span><b>${pct(m.test_accuracy)}</b></div>
       <div class="stat"><span class="stat-label">${t('Macro F1')}</span><b>${m.test_macro_f1.toFixed(3)}</b></div>
-      <div class="stat"><span class="stat-label">${t('Test images')}</span><b>${m.split.test}</b></div></div>` : `<p class="warn-text">${t('Model not trained yet.')}</p>`}
-    <h3>${t('Images per class ({n} total)', { n: d.total_images })}</h3>
-    <ul class="bars counts">${Object.entries(d.counts).map(([c, n]) => `<li><span>${esc(c.replace(/_/g, ' '))}</span><b>${n}</b><i aria-hidden="true" style="--w:${(n / max) * 100}%"></i></li>`).join('')}</ul>
+      <div class="stat"><span class="stat-label">${t('Test images')}</span><b>${m.split.test}</b></div></div>
+      <p class="chem-note small">${icon('info')} ${t('Measured on photos from the same dataset, not on your own photos. Expect lower accuracy in the field.')}</p>`
+    : `<p class="warn-text">${t('Model not trained yet.')}</p>`}
+    <details><summary>${t('Images per class ({n} total)', { n: d.total_images })}</summary>
+    <ul class="bars counts">${Object.entries(d.counts).map(([c, n]) => `<li><span>${esc(c.replace(/_/g, ' '))}</span><b>${n}</b><i aria-hidden="true" style="--w:${(n / max) * 100}%"></i></li>`).join('')}</ul></details>
     <details><summary>${t('Data quality checks')}</summary><ul class="small">
       <li>${t('Unique source photos: {n} ({copies} augmented copies)', { n: d.unique_source_photos, copies: d.augmented_copies })}</li>
       <li>${t('Corrupt files: {n}', { n: d.corrupt_files.length })}</li>
@@ -656,6 +669,11 @@ $view.addEventListener('click', async (e) => {
   }
   const lang = e.target.closest('[data-lang]');
   if (lang) setLanguage(lang.dataset.lang);
+  const zoom = e.target.closest('[data-zoom]');
+  if (zoom) {
+    const open = zoom.closest('.result-head').classList.toggle('zoomed');
+    zoom.setAttribute('aria-expanded', String(open));
+  }
 });
 
 // Fixed text in index.html (header, navigation) in the chosen language.

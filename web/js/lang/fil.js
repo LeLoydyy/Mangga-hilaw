@@ -284,6 +284,13 @@ export default {
       'Piliin ang wika ng app. Mananatili sa Ingles ang mga pangalan ng sakit, gaya ng ginagamit ng mga tanggapan ng agrikultura.',
     'The Filipino and Cebuano translations are drafts and have not yet been checked by native speakers. Recommendations about chemicals, doses and timing should always be confirmed with your Municipal Agriculture Office.':
       'Draft pa lamang ang mga salin sa Filipino at Cebuano at hindi pa nasusuri ng mga katutubong nagsasalita nito. Ang mga rekomendasyon tungkol sa kemikal, dami at oras ng paggamit ay dapat laging kumpirmahin sa inyong Municipal Agriculture Office.',
+
+    // compact result screen, datasets note
+    'Enlarge photo': 'Palakihin ang larawan',
+    'Low confidence': 'Mababa ang kumpiyansa',
+    'Best guess: {name} ({p})': 'Pinakamalapit na hula: {name} ({p})',
+    'Measured on photos from the same dataset, not on your own photos. Expect lower accuracy in the field.':
+      'Sinukat gamit ang mga larawan mula sa parehong dataset, hindi sa sarili mong mga larawan. Asahan ang mas mababang katumpakan sa bukid.',
   },
 
   knowledge: {
