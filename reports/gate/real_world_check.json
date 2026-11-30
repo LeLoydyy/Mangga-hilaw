@@ -1,0 +1,26 @@
+{
+ "Carabao fruits at home (fruit mode)": {
+  "photos": 226,
+  "asked": 0.0,
+  "wrong mode": 0.0,
+  "not a mango": 0.0
+ },
+ "Unseen mango leaves (leaf mode)": {
+  "photos": 560,
+  "asked": 0.0,
+  "wrong mode": 0.0,
+  "not a mango": 0.0
+ },
+ "Unseen non-mango photos (leaf mode)": {
+  "photos": 730,
+  "asked": 0.8836,
+  "wrong mode": 0.0,
+  "not a mango": 0.8836
+ },
+ "Unseen non-mango photos (fruit mode)": {
+  "photos": 730,
+  "asked": 0.8836,
+  "wrong mode": 0.0,
+  "not a mango": 0.8836
+ }
+}

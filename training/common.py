@@ -60,14 +60,18 @@ TASKS = {
     "gate": {
         "title": "Mango check (leaf / fruit / not a mango)",
         "kaggle": None,
-        "source": "Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/ and Caltech-101 (data.caltech.edu)",
+        "source": ("Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/, Caltech-101 (data.caltech.edu) and "
+                   "two Roboflow Universe sets of real-world mango photos (Carabao Mango, Mango labeling)"),
         "dir": ROOT,
         "download": "python training/download_other_images.py",
-        "license": "Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, ripeness photos unknown",
+        "license": ("Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, "
+                    "Roboflow sets CC BY 4.0, ripeness photos unknown"),
         "citation": (
-            "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025) and the "
-            "ripeness photos in Mango Fruits/. Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). "
-            "Caltech 101. CaltechDATA. doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/."
+            "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025), the "
+            "ripeness photos in Mango Fruits/, \"Carabao Mango\" (Roboflow Universe, mangosort/carabao-mango-d62cf, "
+            "CC BY 4.0) and \"Mango labeling\" (Roboflow Universe, angelo-azote/mango-labeling-1zmtg v2, CC BY 4.0). "
+            "Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). Caltech 101. CaltechDATA. "
+            "doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/."
         ),
         "classes": ["Mango leaf", "Mango fruit", "Other"],
     },
@@ -137,6 +141,11 @@ def list_ripeness() -> tuple[list[str], list[tuple[Path, int]]]:
 
 
 CALTECH = ROOT / "data" / "caltech101" / "101_ObjectCategories"
+# Roboflow Universe exports (YOLO format; only the images are used), unzipped into data/downloads/user/:
+#   carabao-mango  https://universe.roboflow.com/mangosort/carabao-mango-d62cf  (435 carabao mangoes)
+#   mango-labeling https://universe.roboflow.com/angelo-azote/mango-labeling-1zmtg  (mangoes held at a market)
+LOCAL = ROOT / "data" / "downloads" / "user"
+LOCAL_FRUIT = [("carabao-mango", 435), ("mango-labeling", 400)]
 _ORANGES = re.compile(r"^(blackspot|canker|fresh|Screen)")  # orange photos mislabelled as half-ripe mango
 
 
@@ -157,6 +166,20 @@ def list_gate() -> tuple[list[str], list[tuple[Path, int]]]:
     other = [p for d in sorted(CALTECH.iterdir()) if d.is_dir() and d.name != "Faces_easy" for p in pick(imgs(d), 14)]
     other += sorted(p for p in (ROOT / "Mango Fruits" / "Half-ripe").rglob("*")
                     if p.suffix.lower() in IMG_EXT and _ORANGES.match(_ROBOFLOW.sub("", p.stem)))
+    # Real-world mango fruit photos (local carabao on plain surfaces; mangoes held in a hand at a market),
+    # one copy per original photo. Sampled with their own random generator so the photos above stay the
+    # same as before they were added. Missing folders are skipped.
+    rng2 = random.Random(43)
+    for name, n in LOCAL_FRUIT:
+        folder = LOCAL / name
+        if not folder.exists():
+            print(f"note: {folder} not found, training the mango check without it")
+            continue
+        firsts = {}
+        for p in sorted(folder.rglob("images/*")):
+            if p.suffix.lower() in IMG_EXT:
+                firsts.setdefault(source_key(p), p)
+        fruit += rng2.sample(sorted(firsts.values()), min(n, len(firsts)))
     classes = TASKS["gate"]["classes"]
     return classes, [(p, 0) for p in leaf] + [(p, 1) for p in fruit] + [(p, 2) for p in other]
 

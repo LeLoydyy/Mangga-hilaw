@@ -284,9 +284,9 @@
     "task": "gate",
     "title": "Mango check (leaf / fruit / not a mango)",
     "kaggle": null,
-    "source": "Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/ and Caltech-101 (data.caltech.edu)",
-    "license": "Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, ripeness photos unknown",
-    "citation": "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025) and the ripeness photos in Mango Fruits/. Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). Caltech 101. CaltechDATA. doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/.",
+    "source": "Mango Leaves Disease/, Mango Fruit Disease/, Mango Fruits/, Caltech-101 (data.caltech.edu) and two Roboflow Universe sets of real-world mango photos (Carabao Mango, Mango labeling)",
+    "license": "Mixed: MangoLeafBD CC BY-NC 4.0, MangoDHDS CC BY 4.0, Caltech-101 CC BY 4.0, Roboflow sets CC BY 4.0, ripeness photos unknown",
+    "citation": "Mango leaves: MangoLeafBD (Ali et al., 2022). Mango fruit: MangoDHDS (Barhate et al., 2025), the ripeness photos in Mango Fruits/, \"Carabao Mango\" (Roboflow Universe, mangosort/carabao-mango-d62cf, CC BY 4.0) and \"Mango labeling\" (Roboflow Universe, angelo-azote/mango-labeling-1zmtg v2, CC BY 4.0). Not a mango: Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). Caltech 101. CaltechDATA. doi:10.22002/D1.20086, plus orange photos found in Mango Fruits/Half-ripe/.",
     "classes": [
       "Mango leaf",
       "Mango fruit",
@@ -294,11 +294,11 @@
     ],
     "counts": {
       "Mango leaf": 1200,
-      "Mango fruit": 1200,
+      "Mango fruit": 2035,
       "Other": 1458
     },
-    "total_images": 3858,
-    "unique_source_photos": 2507,
+    "total_images": 4693,
+    "unique_source_photos": 3342,
     "augmented_copies": 1351,
     "image_sizes_top5": {
       "640x640": 644,
@@ -310,7 +310,7 @@
     "corrupt_files": [],
     "exact_duplicate_sets": 51,
     "exact_duplicate_cross_class": 0,
-    "near_duplicate_pairs": 128,
+    "near_duplicate_pairs": 140,
     "near_duplicate_cross_class": [],
     "near_duplicate_cross_class_count": 0,
     "capture": {
@@ -320,9 +320,9 @@
         "largest_session": 149
       },
       "Mango fruit": {
-        "sessions": null,
-        "days": null,
-        "largest_session": null
+        "sessions": 16,
+        "days": 6,
+        "largest_session": 158
       },
       "Other": {
         "sessions": null,

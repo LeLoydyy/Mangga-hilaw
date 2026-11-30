@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v13';
+const VERSION = 'agrivision-v14';
 
 const SHELL = [
   './',

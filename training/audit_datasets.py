@@ -48,13 +48,19 @@ def near_duplicate_pairs(hashes: np.ndarray) -> list[tuple[int, int, int]]:
 
 
 SESSION_GAP_S = 60  # photos taken less than this far apart count as one shooting session
-_STAMP = re.compile(r"(20\d{6})_(\d{6})")
+_STAMP = re.compile(r"(?<!\d)(20\d{6})_(\d{6})(?!\d)")
 
 
 def capture_sessions(paths) -> dict:
     """Shooting sessions and days, from the camera timestamp in each filename."""
-    ts = sorted(datetime.datetime.strptime("".join(m.groups()), "%Y%m%d%H%M%S")
-                for m in (_STAMP.search(p.name) for p in paths) if m)
+    def stamp(name):
+        m = _STAMP.search(name)
+        try:
+            return datetime.datetime.strptime("".join(m.groups()), "%Y%m%d%H%M%S") if m else None
+        except ValueError:  # digits that only look like a date (e.g. in a Roboflow hash)
+            return None
+
+    ts = sorted(t for t in map(stamp, (p.name for p in paths)) if t)
     if not ts:
         return {"sessions": None, "days": None, "largest_session": None}
     sizes = [1]

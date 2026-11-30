@@ -50,7 +50,7 @@ mature-green one, and the mapping still needs validation by agricultural special
 | Fruit grade | [saurabhshahane/mango-varieties-classification](https://www.kaggle.com/datasets/saurabhshahane/mango-varieties-classification), `Grading_dataset/` | Extra_Class, Class_I, Class_II, 200 each | 600 | CC BY 4.0 |
 | Fruit variety | same dataset, `Classification_dataset/` | 8 Pakistani varieties, 200 each | 1,600 | CC BY 4.0 |
 | Fruit disease | [MangoDHDS](https://data.mendeley.com/datasets/b4nrw5hyyc/1) (Mendeley Data), in `Mango Fruit Disease/` | 5 (4 diseases + Healthy), 300 each | 1,500 | CC BY 4.0 |
-| Mango check | Samples of the leaf, fruit-disease and ripeness photos, plus [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02) (not-a-mango examples, CC BY 4.0) and 44 orange photos from `Mango Fruits/` | 3 (Mango leaf, Mango fruit, Other) | about 3,860 | mixed (see each source) |
+| Mango check | Samples of the leaf, fruit-disease and ripeness photos; 835 real-world mango photos from two Roboflow Universe sets ([Carabao Mango](https://universe.roboflow.com/mangosort/carabao-mango-d62cf): 435 carabao mangoes; [Mango labeling](https://universe.roboflow.com/angelo-azote/mango-labeling-1zmtg): 400 mangoes held at a market; both CC BY 4.0); [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02) (not-a-mango examples, CC BY 4.0) and 44 orange photos from `Mango Fruits/` | 3 (Mango leaf, Mango fruit, Other) | about 4,690 | mixed (see each source) |
 | Fruit ripeness | `Mango Fruits/` in this repository (Roboflow export) | 4 stages: Unripe 206, Early ripe 200, Partly ripe 158, Ripe 204 distinct photos | 1,386 files (768 distinct photos) | **Unknown: source not recorded** |
 
 **About the ripeness photos (`Mango Fruits/`):** the folder names are not reliable labels. The folders mix
@@ -100,7 +100,7 @@ never saw during training or model selection.
 | Fruit grade (3 classes) | 90 | **86.7%** | 0.868 | 16.8 MB |
 | Fruit variety (8 classes) | 240 | **99.2%** | 0.992 | 16.8 MB |
 | Fruit disease (5 classes) | 225 | **93.3%** | 0.932 | 16.8 MB |
-| Mango check (leaf / fruit / other) | 576 | **100%** | 1.000 | 16.8 MB |
+| Mango check (leaf / fruit / other) | 701 | **100%** | 1.000 | 16.8 MB |
 | Fruit ripeness (4 stages) | 204 | **98.0%** | 0.975 | 16.8 MB |
 
 In-browser inference takes about 60–100 ms per photo (measured in desktop Chrome).
@@ -158,8 +158,36 @@ At 90%, 96-98% of the carabao home photos pass straight through; the rest can st
 A **wrong mode** (a fruit photographed in leaf mode, or the reverse) uses a lower cutoff, **60%**, because the
 wrong model then gives a confident-looking nonsense answer (for example a leaf disease named on a photo of
 three green mangoes, which the check called "Mango fruit" at 69%). On 226 real carabao fruit photos taken at
-home, "this looks like a mango leaf" then appears for 5.8% (13 photos), against 0.4% at 90%; each costs one
-tap ("Analyze as fruit anyway").
+home, the first mango check asked "this looks like a mango leaf" for 5.8% (13 photos) at 60%, against 0.4% at
+90%; each costs one tap ("Analyze as fruit anyway"). The retrained check below asks for none of them.
+
+### Mango check: real-world fruit photos (added November 2026)
+
+The first mango check learned "mango fruit" only from close-ups on plain backgrounds, so it often questioned
+real carabao photos. It was retrained with 835 real-world mango photos from Roboflow Universe (one copy per
+original photo): all 435 of "Carabao Mango" (single carabao mangoes on plain surfaces) and 400 of "Mango
+labeling" (mangoes held in a hand in front of market stalls). Their labels (a box around each fruit;
+artificial or natural ripening) are not used: the photos only count as "Mango fruit". They have no disease
+or ripeness labels, so they cannot train the disease or ripeness models.
+
+Checked with `python training/check_gate.py` on photos none of the models trained on, with the app's rules
+(questions at 60% for the wrong mode, 90% for "not a mango"); results in `reports/gate/real_world_check.json`:
+
+| Photos (mode) | First check | **Retrained (used)** | Retrained + background replacement |
+|---|---:|---:|---:|
+| 226 carabao fruits at home (fruit): unnecessary question | 8.8% | **0.0%** | 0.0% |
+| 560 unseen MangoLeafBD leaves (leaf): unnecessary question | 0.0% | **0.0%** | 0.0% |
+| 730 unseen Caltech-101 photos: question asked (wanted) | 91.0% | **88.4%** | 83.0% |
+
+The retrained check is used: it no longer questions real carabao fruits, at the cost of letting slightly more
+non-mango photos through (those then get a "Possibly …" result). Background replacement (`--bg-prob 0.4`,
+used for the first check) made the non-mango catch rate worse, so it is no longer used. One caveat: no
+real-world leaf photos were available, so leaves are only checked on MangoLeafBD-style photos; a healthy leaf
+photographed on a wooden table still passed (63% "Mango leaf", 29% "Other").
+
+A Roboflow set named "Carabao Diseases" was also checked and **not used**: all 7,139 of its photos are copies
+of MangoLeafBD (same file names and disease labels; 3,981 originals plus flipped and rotated copies), so it
+would add no new leaves and would leak test photos into training.
 
 ### Where the model looks (Grad-CAM heatmaps)
 
@@ -293,7 +321,10 @@ python training/train.py --task ripeness       # uses Mango Fruits/ from this re
 python training/download_fruit_disease.py      # MangoDHDS from Mendeley Data (slow server; resumes if interrupted)
 python training/train.py --task fruit_disease
 python training/download_other_images.py      # Caltech-101 for the mango check
-python training/train.py --task gate --bg-prob 0.4
+# Real-world fruit photos for the mango check: export "Carabao Mango" and "Mango labeling" from Roboflow Universe
+# (YOLO format) and unzip them into data/downloads/user/carabao-mango and data/downloads/user/mango-labeling.
+python training/train.py --task gate
+python training/check_gate.py                 # the mango check on photos it never saw
 ```
 
 A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run writes the model into
@@ -331,6 +362,8 @@ A normal CPU is enough (about 45 minutes for all three on a 6-core i5). Each run
 - Rizwan Iqbal, H. M.; Hakim, A. (2021). *Mango Variety and Grading Dataset.* Mendeley Data, V1.
   doi:10.17632/5mc3s86982.1 (Kaggle mirror by Saurabh Shahane)
 - Li, F.-F.; Andreeto, M.; Ranzato, M.; Perona, P. (2022). *Caltech 101.* CaltechDATA. doi:10.22002/D1.20086 (CC BY 4.0)
+- "Carabao Mango" (Roboflow Universe, mangosort/carabao-mango-d62cf) and "Mango labeling" (Roboflow Universe,
+  angelo-azote/mango-labeling-1zmtg, version 2), both CC BY 4.0: real-world fruit photos for the mango check.
 - Home photos for the rough real-world check: "Defect Detection Thesis" by shiloh on Roboflow Universe (CC BY 4.0),
   not included in this repository.
 - MobileNetV3 (Howard et al., 2019) via torchvision; ONNX Runtime Web (MIT License).
