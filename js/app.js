@@ -22,13 +22,13 @@ const CONFIDENT = 0.75;
 // So below 75% a fruit disease is only "Possibly …" (low confidence), with a retake prompt.
 const FRUIT_DISEASE_UNSURE = 0.75;
 const FRUIT_DISEASE_CONFIDENT = 0.85;
-// The "is this a mango?" check (gate model) only stops a scan when it is at least this sure. At 90% it
-// caught 90% of unseen non-mango photos and wrongly stopped 2-3% of real mango photos taken at home;
-// at 60% it wrongly stopped 23-38% of those (see README).
+// The "is this a mango?" check (gate model) only stops a scan when it is at least this sure. The first
+// check wrongly stopped 23-38% of real mango photos at 60% and 2-3% at 90% (see README).
 const GATE_CUTOFF = 0.9;
 // A fruit photographed in leaf mode (or the reverse) gets a nonsense answer from the wrong model, so
-// "this looks like a mango fruit/leaf" is asked from 60%: it then appeared on 5.8% of 226 real carabao
-// fruit photos taken at home (one extra tap), against 0.4% at 90%, which let fruits through to the leaf model.
+// "this looks like a mango fruit/leaf" is asked from 60%. With the check retrained on real-world mango
+// photos, no question is asked for 226 real carabao fruits at home, and 88% of unseen non-mango photos are
+// stopped (training/check_gate.py, README).
 const WRONG_MODE_CUTOFF = 0.6;
 const GATE_EXPECTED = { leaf: 'Mango leaf', fruit: 'Mango fruit' };
 
