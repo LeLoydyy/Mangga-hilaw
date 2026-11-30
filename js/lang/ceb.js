@@ -272,6 +272,13 @@ export default {
     'The Filipino and Cebuano translations are drafts and have not yet been checked by native speakers. Recommendations about chemicals, doses and timing should always be confirmed with your Municipal Agriculture Office.':
       'Draft pa lamang ang mga hubad sa Filipino ug Cebuano ug wala pa masusi sa mga lumad nga mamumulong niini. Ang mga rekomendasyon bahin sa kemikal, gidaghanon ug panahon sa paggamit kinahanglan kanunay kumpirmahon sa inyong Municipal Agriculture Office.',
 
+    // model download, in-app browsers
+    'Downloading AI models… {p} (first time only)':
+      'Nag-download sa mga AI model… {p} (sa unang higayon lamang)',
+    'Getting the AI ready…':
+      'Giandam ang AI…',
+    'You opened AgriVision inside Messenger or Facebook, so the AI may download again every time and scans are slower. Tap the menu (⋯) and choose "Open in browser" (Chrome).':
+      'Giablihan nimo ang AgriVision sulod sa Messenger o Facebook, busa mahimong mag-download pag-usab ang AI matag abli ug mas hinay ang pag-scan. I-tap ang menu (⋯) ug pilia ang "Open in browser" (Chrome).',
     // compact result screen, datasets note
     'Likely {name}': 'Lagmit {name}',
     'Possibly {name}': 'Basin {name}',
