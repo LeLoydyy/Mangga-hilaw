@@ -11,16 +11,21 @@
 // Chemical products and doses are not given: use products registered in the Philippines and
 // confirm with an agricultural specialist before applying any chemical treatment (paper, Scope
 // and Limitations). Recommendations still need validation by qualified agricultural specialists.
+//
+// Each table goes through localize(): Filipino and Cebuano text is in js/lang/<code>.js, under
+// the same names and keys. The variety notes are not translated (shown only on old scans).
 
-export const SOURCES = {
+import { localize } from './i18n.js';
+
+export const SOURCES = localize('SOURCES', {
   BAFS: 'BAFS (2025). Explanatory Manual on Good Agricultural Practices for Mango, Dept. of Agriculture, Philippines.',
   NHB: 'National Horticulture Board (India). Mango diseases.',
   GENERAL: 'General mango extension guidance (not covered in the BAFS manual); confirm with your agriculturist.',
-};
+});
 
-export const CHEMICAL_NOTE = 'Before applying any chemical treatment, confirm the product, dose and timing with your Municipal Agriculture Office or an agricultural specialist, and use only products registered in the Philippines.';
+export const CHEMICAL_NOTE = localize('CHEMICAL_NOTE', 'Before applying any chemical treatment, confirm the product, dose and timing with your Municipal Agriculture Office or an agricultural specialist, and use only products registered in the Philippines.');
 
-export const LEAF = {
+export const LEAF = localize('LEAF', {
   Healthy: {
     name: 'Healthy leaf',
     status: 'healthy',
@@ -177,10 +182,10 @@ export const LEAF = {
     ],
     sources: ['BAFS', 'NHB'],
   },
-};
+});
 
 // Fruit diseases. Keys match web/models/fruit_disease/labels.json (MangoDHDS class folders).
-export const FRUIT_DISEASE = {
+export const FRUIT_DISEASE = localize('FRUIT_DISEASE', {
   Healthy: {
     name: 'Healthy fruit',
     status: 'healthy',
@@ -283,10 +288,10 @@ export const FRUIT_DISEASE = {
     ],
     sources: ['BAFS', 'NHB'],
   },
-};
+});
 
 // Grades follow the Codex/UNECE mango standard classes used by the dataset's authors.
-export const GRADE = {
+export const GRADE = localize('GRADE', {
   Extra_Class: {
     name: 'Extra Class',
     label: 'Excellent',
@@ -305,21 +310,21 @@ export const GRADE = {
     status: 'disease',
     summary: 'Visible skin defects: dark patches, bruises, scars or possible disease spots. Sell locally, process, or discard if rotting.',
   },
-};
+});
 
 // Ripeness stages, in order from least to most ripe. Keys match web/models/ripeness/labels.json.
-export const RIPENESS = {
+export const RIPENESS = localize('RIPENESS', {
   Unripe: { name: 'Unripe', local: 'Hilaw', summary: 'Deep green skin with no yellowing.' },
   Early_ripe: { name: 'Early ripe', local: 'Manibalang', summary: 'Mostly green with the first yellow tint.' },
   Partly_ripe: { name: 'Partly ripe', local: 'Halos hinog', summary: 'Yellow-green skin, starting to soften.' },
   Ripe: { name: 'Ripe', local: 'Hinog', summary: 'Mostly yellow skin, sweet and soft.' },
-};
+});
 
 // Harvest readiness (paper: FR7 and Table V). The ripeness model sees skin colour only, so each
 // colour stage is mapped to the paper's maturity categories using the BAFS maturity indices.
 // A photo cannot separate an immature green fruit from a mature-green one, so green fruit gets a
 // re-check interval. Approximate; finalize with agricultural specialists (paper, Table V note).
-export const HARVEST = {
+export const HARVEST = localize('HARVEST', {
   Unripe: {
     stage: 'Immature',
     when: 'Not yet ready',
@@ -348,16 +353,16 @@ export const HARVEST = {
     message: 'Harvest immediately: the fruit is ripe. Eat or sell within 2 to 3 days; ripe fruit attracts fruit flies and bruises easily.',
     status: 'warn',
   },
-};
+});
 
 // BAFS maturity indices, shown with every harvest estimate.
-export const MATURITY_CHECKS = [
+export const MATURITY_CHECKS = localize('MATURITY_CHECKS', [
   'Shoulders flattened or expanded, and full cheeks.',
   'A powdery "bloom" on the skin.',
   'Yellow-green color near the stalk and yellowing pulp.',
   'In a 1% salt solution (100 g salt in 10 L of water), 70 to 75% of the fruits sink.',
   'Days after flower induction: 105 to 115 in season, 120 to 130 off season.',
-];
+]);
 
 export const VARIETY = {
   'Anwar Ratool': 'Small, very sweet Pakistani mango with fiberless flesh.',
@@ -370,10 +375,10 @@ export const VARIETY = {
   Sindhri: 'Large, long, bright-yellow variety from Sindh.',
 };
 
-export const STATUS_TEXT = {
+export const STATUS_TEXT = localize('STATUS_TEXT', {
   healthy: 'Healthy',
   warn: 'Minor issues',
   disease: 'Disease',
   pest: 'Pest damage',
   unsure: 'Not sure',
-};
+});

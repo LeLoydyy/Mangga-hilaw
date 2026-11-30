@@ -25,7 +25,7 @@ FRUIT_IMGS = sorted((ROOT / "Mango Fruits" / "Unripe" / "Unripe").glob("ripe1_*"
              sorted((ROOT / "Mango Fruits" / "Unripe" / "Unripe").glob("unripe1_*"))[:1] +              [ROOT / "Mango Fruit Disease" / "Anthracnose" / "An8.jpg", ROOT / "Mango Fruit Disease" / "Stem End Rot" / "Se41.jpg"]
 
 WIDTHS = [(320, 640), (360, 740), (375, 667), (390, 844), (393, 852), (412, 915), (430, 932), (480, 960), (768, 1024)]
-PAGES = ["home", "scan", "scan/leaf", "scan/fruit", "history", "datasets", "about"]
+PAGES = ["home", "scan", "scan/leaf", "scan/fruit", "history", "datasets", "about", "language"]
 
 CHECK_JS = """
 () => {
@@ -157,6 +157,51 @@ def main():
             report["pages"][f"{t}@360-text150"] = page.evaluate(CHECK_JS)
             page.screenshot(path=str(OUT / f"bigtext_{t.replace('/', '_')}.png"), full_page=True)
             page.evaluate("document.documentElement.style.fontSize = ''")
+
+        # 4b. Language options: every screen in Filipino and Cebuano, with no untranslated text
+        # (window.__i18n.missing) and no layout problems from the longer words.
+        page.set_viewport_size({"width": 390, "height": 844})
+        lang_targets = PAGES + [f"result/{rid}" for rid in result_ids.values()] + [f"recommend/{rid}" for rid in result_ids.values()]
+        for code in ("fil", "ceb"):
+            page.goto(f"{BASE}/#language")
+            page.wait_for_selector(f"[data-lang={code}]")
+            page.click(f"[data-lang={code}]")  # saves the choice and reloads
+            page.wait_for_function(f"document.documentElement.lang === '{code}'")
+            entry = {"html_lang": code, "header": page.inner_text(".brand small"),
+                     "nav": page.locator(".tabbar a[data-tab] span").all_inner_texts(), "missing": [], "layout_problems": {}}
+            for w, h in [(320, 640), (390, 844)]:
+                page.set_viewport_size({"width": w, "height": h})
+                for t in lang_targets:
+                    page.goto(f"{BASE}/#{t}")
+                    page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+                    page.wait_for_timeout(200)
+                    res = page.evaluate(CHECK_JS)
+                    if res["hscroll"] or res["overflowing"] or res["smallTargets"] or res["hiddenUnderNav"]:
+                        entry["layout_problems"][f"{t}@{w}"] = res
+                    entry["missing"] += page.evaluate("[...window.__i18n.missing]")
+                    if w == 320 and t.split("/")[0] in ("home", "scan", "result", "recommend", "language"):
+                        page.screenshot(path=str(OUT / f"{code}_{t.replace('/', '_')}_{w}.png"), full_page=True)
+            entry["missing"] = sorted(set(entry["missing"]))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(f"{BASE}/#result/{result_ids['leaf']}")
+            page.wait_for_selector(".result-head")
+            entry["result_title"] = page.inner_text("#result-title")
+            page.goto(f"{BASE}/#recommend/{result_ids['leaf']}")
+            page.wait_for_selector(".rec-head")
+            entry["recommendation_sections"] = page.locator("main .card-title").all_inner_texts()
+            entry["draft_note"] = page.is_visible(".draft-note")
+            page.goto(f"{BASE}/#scan/leaf")
+            page.wait_for_selector("#pick", state="attached")
+            page.set_input_files("#pick", str(gate_cases[0][1]))
+            page.wait_for_selector("#gateNotice", timeout=60000)
+            entry["gate_notice"] = page.inner_text("#gateTitle")
+            report.setdefault("languages", {})[code] = entry
+        # "Show in English" on the draft notice switches back.
+        page.goto(f"{BASE}/#recommend/{result_ids['leaf']}")
+        page.wait_for_selector(".draft-note button")
+        page.click(".draft-note button")
+        page.wait_for_function("document.documentElement.lang === 'en'")
+        report["show_in_english"] = page.inner_text(".rec-head h1")
 
         # 5. Camera permission denied.
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
