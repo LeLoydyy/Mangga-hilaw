@@ -77,7 +77,7 @@ def table_vii() -> list[str]:
          "Preventive measures and tips/suggested actions (maintenance tips when healthy) shown for every scan",
          st(rec_ok)),
         ("Harvest estimate", "Estimate shown",
-         "; ".join(f"{s['result']}: {s['harvest']}" for s in fruit), st(harvest_ok)),
+         "; ".join(f"{s['result']}: {s['harvest'].splitlines()[0]}" for s in fruit), st(harvest_ok)),
         ("Rescan", "New scan starts", f"'Scan again' opened #{r.get('rescan')}", st(bool(r.get("rescan")))),
         ("Not a mango / wrong mode", "Warning shown",
          "; ".join(f"{g['file']} in {g['mode']} mode: \"{g['notice']}\"" for g in gate), st(len(gate) == 2)),

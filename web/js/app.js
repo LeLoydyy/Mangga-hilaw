@@ -669,7 +669,13 @@ views.language = async () => {
 // ------------------------------------------------------------------ router
 const TOP = new Set(['home', 'scan', 'history', 'datasets', 'about']);
 
+// Each navigation gets a number. A screen that finishes loading after the user has already moved on
+// (for example Home still reading the scan history when Scan is tapped) is dropped, so it can never
+// replace the screen the user asked for.
+let navigation = 0;
+
 async function route() {
+  const current = ++navigation;
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const view = views[name] ? name : 'home';
   if (view !== 'scan') stopCamera();
@@ -686,9 +692,12 @@ async function route() {
   $view.innerHTML = loadingState();
   try {
     views[view].mount = null;
-    $view.innerHTML = await views[view](arg && decodeURIComponent(arg));
+    const html = await views[view](arg && decodeURIComponent(arg));
+    if (current !== navigation) return; // a newer screen was requested meanwhile
+    $view.innerHTML = html;
     views[view].mount?.(); // wire up event listeners once the HTML is in the page
   } catch (e) {
+    if (current !== navigation) return;
     console.error(e);
     $view.innerHTML = errorState(e.message);
   }

@@ -21,14 +21,14 @@ These are within-dataset results: each dataset's test photos come from the same 
 | Test case | Expected | Actual | Status |
 |---|---|---|---|
 | Fruit and leaf scan | Image captured | 6 photos loaded from the gallery (3 fruit, 3 leaf); live camera frame captured | Passed |
-| Classification | Result displayed | Anthracnose 96.5%; Healthy leaf 91.2%; Gall midge (cecid fly) damage 91.8%; Healthy fruit 90.9%; Anthracnose 94.3%; Stem-end rot 91.6% | Passed |
+| Classification | Result displayed | Anthracnose 96.5%; Healthy leaf 91.2%; Gall midge (cecid fly) damage 91.7%; Healthy fruit 90.9%; Anthracnose 94.3%; Stem-end rot 91.6% | Passed |
 | Recommendations | Guidance shown | Preventive measures and tips/suggested actions (maintenance tips when healthy) shown for every scan | Passed |
 | Harvest estimate | Estimate shown | Healthy fruit: Ready for harvest; Anthracnose: Harvest now; Stem-end rot: Harvest now | Passed |
 | Rescan | New scan starts | 'Scan again' opened #scan/leaf | Passed |
 | Not a mango / wrong mode | Warning shown | image_0001.jpg in leaf mode: "This doesn't look like a mango leaf"; 20211008_124249 (Custom).jpg in fruit mode: "This looks like a mango leaf" | Passed |
 
-Response time (photo selected to result ready, including image preprocessing and classification): median 0.2 s, max 1.3 s over 6 scans; the first scan of each type also loads its model.
+Response time (photo selected to result ready, including image preprocessing and classification): median 0.2 s, max 1.8 s over 6 scans; the first scan of each type also loads its model.
 
-Compatibility: 106 screen checks (widths 320, 360, 375, 390, 393, 412, 430, 480 and 768 px, landscape 844x390, 150% text size): no horizontal scrolling, overflow, small touch targets or content hidden behind the navigation bar. Console errors: 0.
+Compatibility: 115 screen checks (widths 320, 360, 375, 390, 393, 412, 430, 480 and 768 px, landscape 844x390, 150% text size): no horizontal scrolling, overflow, small touch targets or content hidden behind the navigation bar. Console errors: 0.
 
 Tested in desktop Google Chrome with mobile emulation and a simulated camera, not on physical phones; response times on phones will be longer. The scanned photos come from the datasets (some may be training photos), so this table shows that each function works, not how accurate it is (see Table VI).
