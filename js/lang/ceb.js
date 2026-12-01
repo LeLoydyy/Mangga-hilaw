@@ -110,8 +110,8 @@ export default {
       '{p} ang kasiguroan sa AI nga dili kini dahon o bunga sa mangga. Kuhai og litrato ang usa ka bunga sa mangga sa yano ug hayag nga background.',
     'Analyze as fruit': 'Susiha isip bunga',
     'Analyze as leaf': 'Susiha isip dahon',
-    'Analyze as leaf anyway': 'Susiha gihapon isip dahon',
-    'Analyze as fruit anyway': 'Susiha gihapon isip bunga',
+    'Could not confirm a mango': 'Dili makumpirma kung mangga kini',
+    'Take a clear photo of one mango fruit or leaf and try again.': 'Pagkuha og klarong litrato sa usa ka bunga o dahon sa mangga ug sulayi pag-usab.',
     Retake: 'Kuha pag-usab',
 
     // result
