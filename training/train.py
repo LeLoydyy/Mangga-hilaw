@@ -21,9 +21,11 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import time
 from collections import defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -35,7 +37,7 @@ from torchvision import models, transforms
 
 from audit_datasets import dhash_variants, near_duplicate_pairs
 from backgrounds import composite, fruit_mask
-from common import REPORTS, ROOT, TASKS, WEB_MODELS, list_images, source_key
+from common import IMG_EXT, REPORTS, ROOT, TASKS, WEB_MODELS, list_images, source_key
 from heatmap import add_gradcam
 from heatmap import verify as verify_gradcam
 
@@ -72,16 +74,23 @@ def split(items, groups, seed, frac=(0.70, 0.15, 0.15)):
     for i, (_, c) in enumerate(items):
         by_class[c][groups[i]].append(i)
     out = {"train": [], "val": [], "test": []}
+    assignment = {}
     for c in sorted(by_class):
-        gs = list(by_class[c].values())
+        gs = list(by_class[c].items())
         rng.shuffle(gs)
-        n = sum(len(g) for g in gs)
-        taken = 0
-        for g in gs:
-            name = ("train" if taken < frac[0] * n
-                    else "val" if taken < (frac[0] + frac[1]) * n else "test")
+        n = sum(len(g) for _, g in gs)
+        counts = dict.fromkeys(out, 0)
+        for group, g in gs:
+            if group in assignment:
+                counts[assignment[group]] += len(g)
+        for group, g in gs:
+            if group not in assignment:
+                name = ("train" if counts["train"] < frac[0] * n
+                        else "val" if counts["val"] < frac[1] * n else "test")
+                assignment[group] = name
+                counts[name] += len(g)
+            name = assignment[group]
             out[name].extend(g)
-            taken += len(g)
     return out
 
 
@@ -247,7 +256,10 @@ def save_confusion_png(cm, classes, path):
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", required=True, choices=list(TASKS))
+    ap.add_argument("--task", required=True)
+    ap.add_argument("--dataset-dir", type=Path, action="append",
+                    help="class-folder dataset under the repository; repeat to combine sources")
+    ap.add_argument("--run-dir", type=Path, help="write experimental models and reports here")
     ap.add_argument("--size", type=int, default=224)
     ap.add_argument("--head-epochs", type=int, default=4)
     ap.add_argument("--ft-epochs", type=int, default=8)
@@ -257,15 +269,35 @@ def main():
     ap.add_argument("--bg-prob", type=float, default=0.0,
                     help="share of training images per class pasted onto generated backgrounds (white-background datasets)")
     args = ap.parse_args()
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", args.task):
+        ap.error("--task must be a lowercase identifier")
+    if args.dataset_dir and not args.run_dir:
+        ap.error("--dataset-dir requires --run-dir")
+    if not args.dataset_dir and args.task not in TASKS:
+        ap.error("--task must be a configured task when --dataset-dir is omitted")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    classes, items = list_images(args.task)
+    if args.dataset_dir:
+        paths = set()
+        for directory in args.dataset_dir:
+            root = directory.resolve()
+            images = {p for p in root.glob("*/*") if p.is_file() and p.suffix.lower() in IMG_EXT}
+            if not root.is_relative_to(ROOT) or not images:
+                ap.error(f"expected a nonempty class-folder dataset inside the repository: {directory}")
+            paths.update(images)
+        classes = sorted({p.parent.name for p in paths})
+        items = [(p, classes.index(p.parent.name)) for p in sorted(paths)]
+    else:
+        classes, items = list_images(args.task)
     print(f"{args.task}: {len(items)} images, {len(classes)} classes")
     groups = make_groups(items)
     parts = split(items, groups, args.seed)
+    for name, indices in parts.items():
+        if {items[i][1] for i in indices} != set(range(len(classes))):
+            ap.error(f"{name} split lacks one or more classes after grouping duplicates")
     print({k: len(v) for k, v in parts.items()}, f"({len(set(groups))} groups)")
 
     t = time.time()
@@ -307,8 +339,8 @@ def main():
                                    output_dict=True, zero_division=0)
     print(classification_report(y, pred, labels=range(len(classes)), target_names=classes, zero_division=0))
 
-    out_rep = REPORTS / args.task
-    out_web = WEB_MODELS / args.task
+    out_rep = args.run_dir / "reports" / args.task if args.run_dir else REPORTS / args.task
+    out_web = args.run_dir / "models" / args.task if args.run_dir else WEB_MODELS / args.task
     out_rep.mkdir(parents=True, exist_ok=True)
     out_web.mkdir(parents=True, exist_ok=True)
 
@@ -317,7 +349,7 @@ def main():
 
     metrics = {
         "task": args.task,
-        "title": TASKS[args.task]["title"],
+        "title": TASKS.get(args.task, {}).get("title", args.task.replace("_", " ")),
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "architecture": "MobileNetV3-Large (ImageNet pretrained, fine-tuned)",
         "input_size": args.size,

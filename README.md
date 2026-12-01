@@ -65,6 +65,35 @@ labels and quality-grade labels (Extra Class / Class I / Class II, which follow 
 Its quality grade (Class II = visible defects such as dark patches, bruises or rot) is shown next to the
 fruit-disease result, which comes from the separate MangoDHDS model.
 
+### Additional training runs
+
+The supplied leaf archive contains 407 photos labeled `Healthy` or `Diseased`.
+It trains a separate binary classifier because the images lack individual disease labels.
+The filenames date all 407 images to the same day, so its test split measures performance
+within that collection.
+
+The supplied SenMangoFruitDDS archive contributes 862 original fruit photos. The expanded
+fruit model combines these with the 1,500 MangoDHDS photos, retaining the five existing
+classes and adding Alternaria and Black Mould Rot. The 838 background-removed variants
+are excluded. Classes that occur in only one source can be confounded with source-specific
+backgrounds or camera settings. An independently labeled photo collection is needed to
+measure field accuracy.
+
+From PowerShell, reproduce the imports and CPU training runs with:
+
+```powershell
+$env:OMP_NUM_THREADS = '3'
+$env:MKL_NUM_THREADS = '3'
+.venv/Scripts/python.exe training/import_added_datasets.py --leaf 'E:/archive.zip' --fruit 'E:/archive (1).zip'
+.venv/Scripts/python.exe training/train.py --task leaf_binary --dataset-dir data/added_datasets/leaf_binary --run-dir data/added_runs --size 128 --head-epochs 3 --ft-epochs 2
+.venv/Scripts/python.exe training/train.py --task fruit_disease_expanded --dataset-dir 'Mango Fruit Disease' --dataset-dir data/added_datasets/fruit_disease_expanded --run-dir data/added_runs --size 128 --head-epochs 3 --ft-epochs 2
+```
+
+Models, label lists and metrics are saved under `data/added_runs/models/`. Split manifests,
+training logs and confusion matrices are under `data/added_runs/reports/`. The browser
+loads the published copies from `web/models/` and presents them as additional leaf
+health and expanded fruit disease checks below the main scan result.
+
 ### Dataset audit
 
 `training/audit_datasets.py` checks every image before training. Full report: [reports/dataset_audit.md](reports/dataset_audit.md).

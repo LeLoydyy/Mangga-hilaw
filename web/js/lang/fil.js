@@ -138,6 +138,10 @@ export default {
     'If the red is mostly on the background, the AI may be judging the surface instead of the {what}: retake the photo on a plain surface and trust this result less.':
       'Kung nasa background ang karamihan ng pula, maaaring ang ibabaw ang tinitingnan ng AI sa halip na ang {what}: kumuha muli ng larawan sa payak na ibabaw at huwag masyadong umasa sa resultang ito.',
     'Top predictions': 'Mga nangungunang hula',
+    'Additional leaf health check': 'Karagdagang pagsusuri sa kalusugan ng dahon',
+    'Expanded fruit disease check': 'Pinalawak na pagsusuri sa sakit ng prutas',
+    'Diseased': 'May sakit',
+    'This additional model still needs independent field testing.': 'Kailangan pa ng hiwalay na pagsusuri sa bukid para sa karagdagang modelong ito.',
     'Quality grade scores': 'Mga iskor ng grado ng kalidad',
     'Closest variety match': 'Pinakamalapit na variety',
     'The variety model only knows 8 Pakistani varieties from the dataset. Local varieties such as Carabao or Pico are not in the training data, so treat this as a closest look-alike, not an identification.':
