@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v15';
+const VERSION = 'agrivision-v16';
 
 const SHELL = [
   './',
@@ -30,11 +30,12 @@ const SHELL = [
 // on mobile data or data saver.
 const TASKS = ['gate', 'leaf', 'fruit_disease', 'fruit_grade', 'fruit_variety', 'ripeness'];
 const SCAN_TASKS = TASKS.filter((t) => t !== 'fruit_variety'); // variety model is not used in scans
+const SUPPLEMENTAL_TASKS = ['leaf_binary', 'fruit_disease_expanded'];
 const OFFLINE_EXTRAS = [
   'vendor/ort/ort-wasm-simd-threaded.mjs',
   'vendor/ort/ort-wasm-simd-threaded.wasm',
-  ...SCAN_TASKS.map((t) => `models/${t}/model.onnx`),
-  ...TASKS.flatMap((t) => ['labels.json', 'metrics.json'].map((f) => `models/${t}/${f}`)),
+  ...[...SCAN_TASKS, ...SUPPLEMENTAL_TASKS].map((t) => `models/${t}/model.onnx`),
+  ...[...TASKS, ...SUPPLEMENTAL_TASKS].flatMap((t) => ['labels.json', 'metrics.json'].map((f) => `models/${t}/${f}`)),
   'data/datasets.json',
   ...TASKS.map((t) => `data/heatmaps/${t}.jpg`),
   'icons/icon-512.png',

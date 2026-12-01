@@ -1,0 +1,68 @@
+{
+  "task": "leaf_binary",
+  "title": "leaf binary",
+  "trained_at": "2026-12-01T15:06:16+00:00",
+  "architecture": "MobileNetV3-Large (ImageNet pretrained, fine-tuned)",
+  "input_size": 128,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "seed": 42,
+  "split": {
+    "train": 285,
+    "val": 62,
+    "test": 60
+  },
+  "split_method": "stratified by class, grouped by source photo + near-duplicates (70/15/15)",
+  "epochs": {
+    "head": 3,
+    "fine_tune": 2
+  },
+  "train_minutes": 0.3,
+  "best_val_accuracy": 1.0,
+  "test_accuracy": 1.0,
+  "test_macro_f1": 1.0,
+  "per_class": {
+    "Diseased": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "Healthy": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      30,
+      0
+    ],
+    [
+      0,
+      30
+    ]
+  ],
+  "onnx_max_abs_diff": 3.2782554626464844e-06,
+  "classes": [
+    "Diseased",
+    "Healthy"
+  ],
+  "weights": {
+    "storage": "float16, cast to float32 on load",
+    "photos": 60,
+    "same_top_answer": 1.0,
+    "max_score_difference": 0.0021,
+    "size_mb": 8.47
+  }
+}

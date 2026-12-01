@@ -1,0 +1,158 @@
+{
+  "task": "fruit_disease_expanded",
+  "title": "fruit disease expanded",
+  "trained_at": "2026-12-01T15:08:59+00:00",
+  "architecture": "MobileNetV3-Large (ImageNet pretrained, fine-tuned)",
+  "input_size": 128,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "seed": 42,
+  "split": {
+    "train": 1656,
+    "val": 356,
+    "test": 350
+  },
+  "split_method": "stratified by class, grouped by source photo + near-duplicates (70/15/15)",
+  "epochs": {
+    "head": 3,
+    "fine_tune": 2
+  },
+  "train_minutes": 2.0,
+  "best_val_accuracy": 0.8596,
+  "test_accuracy": 0.8829,
+  "test_macro_f1": 0.8465,
+  "per_class": {
+    "Alternaria": {
+      "precision": 0.8095,
+      "recall": 0.68,
+      "f1-score": 0.7391,
+      "support": 25.0
+    },
+    "Anthracnose": {
+      "precision": 0.8841,
+      "recall": 0.9531,
+      "f1-score": 0.9173,
+      "support": 64.0
+    },
+    "Bacterial Canker": {
+      "precision": 0.825,
+      "recall": 0.7333,
+      "f1-score": 0.7765,
+      "support": 45.0
+    },
+    "Black Mould Rot": {
+      "precision": 0.6562,
+      "recall": 0.7778,
+      "f1-score": 0.7119,
+      "support": 27.0
+    },
+    "Healthy": {
+      "precision": 1.0,
+      "recall": 0.9733,
+      "f1-score": 0.9865,
+      "support": 75.0
+    },
+    "Scab": {
+      "precision": 0.8444,
+      "recall": 0.8444,
+      "f1-score": 0.8444,
+      "support": 45.0
+    },
+    "Stem End Rot": {
+      "precision": 0.9429,
+      "recall": 0.9565,
+      "f1-score": 0.9496,
+      "support": 69.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      17,
+      0,
+      0,
+      8,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      61,
+      0,
+      0,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      7,
+      33,
+      0,
+      0,
+      5,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      21,
+      0,
+      0,
+      4
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      73,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      7,
+      0,
+      0,
+      38,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      2,
+      0,
+      0,
+      66
+    ]
+  ],
+  "onnx_max_abs_diff": 5.364418029785156e-07,
+  "classes": [
+    "Alternaria",
+    "Anthracnose",
+    "Bacterial Canker",
+    "Black Mould Rot",
+    "Healthy",
+    "Scab",
+    "Stem End Rot"
+  ],
+  "weights": {
+    "storage": "float16, cast to float32 on load",
+    "photos": 350,
+    "same_top_answer": 1.0,
+    "max_score_difference": 0.0026,
+    "size_mb": 8.48
+  }
+}

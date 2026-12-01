@@ -160,6 +160,7 @@ views.scan = async (mode) => {
 
 // The variety model (8 Pakistani varieties only) is not run: it cannot recognise Philippine varieties.
 const SCAN_TASKS = { leaf: ['leaf'], fruit: ['fruit_disease', 'fruit_grade', 'ripeness'] };
+const SUPPLEMENTAL_TASKS = { leaf: 'leaf_binary', fruit: 'fruit_disease_expanded' };
 
 let unsubscribeProgress = null;
 
@@ -279,7 +280,11 @@ async function mountScan(mode, live) {
           return; // `working` stays true until the user picks an option
         }
       }
-      const [first, second, third] = await Promise.all(SCAN_TASKS[scanMode].map((t) => classify(t, source)));
+      const [primary, supplemental] = await Promise.all([
+        Promise.all(SCAN_TASKS[scanMode].map((t) => classify(t, source))),
+        classify(SUPPLEMENTAL_TASKS[scanMode], source).catch(() => null),
+      ]);
+      const [first, second, third] = primary;
       const scan = {
         mode: scanMode,
         time: Date.now(),
@@ -288,6 +293,7 @@ async function mountScan(mode, live) {
         image: thumbnail(source, 720),
         // Heatmap of the main result: the leaf or fruit diagnosis.
         heat: heatmapImage(source, first.cam),
+        ...(supplemental ? { supplemental: supplemental.preds } : {}),
         ...(scanMode === 'leaf' ? { leaf: first.preds }
           : { disease: first.preds, grade: second.preds, ripeness: third.preds }),
       };
@@ -351,6 +357,16 @@ views.result = async (id) => {
   if (scan.disease) body += gradeCard(scan.grade);
 
   body += foldCard({ title: heading, ic: 'doc', peek: `${esc(nameOf(preds[0].label))} ${pct(preds[0].prob)}`, inner: barList(preds, nameOf) });
+
+  if (scan.supplemental?.length) {
+    const label = (value) => value === 'Healthy' ? t('Healthy') : value === 'Diseased' ? t('Diseased') : nameDisease(value);
+    const top = scan.supplemental[0];
+    body += foldCard({
+      title: scan.mode === 'leaf' ? t('Additional leaf health check') : t('Expanded fruit disease check'),
+      ic: 'doc', peek: `${esc(label(top.label))} ${pct(top.prob)}`,
+      inner: `<p class="small">${t('This additional model still needs independent field testing.')}</p>${barList(scan.supplemental, label)}`,
+    });
+  }
 
   if (scan.heat) {
     body += foldCard({
@@ -669,7 +685,13 @@ views.language = async () => {
 // ------------------------------------------------------------------ router
 const TOP = new Set(['home', 'scan', 'history', 'datasets', 'about']);
 
+// Each navigation gets a number. A screen that finishes loading after the user has already moved on
+// (for example Home still reading the scan history when Scan is tapped) is dropped, so it can never
+// replace the screen the user asked for.
+let navigation = 0;
+
 async function route() {
+  const current = ++navigation;
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const view = views[name] ? name : 'home';
   if (view !== 'scan') stopCamera();
@@ -686,9 +708,12 @@ async function route() {
   $view.innerHTML = loadingState();
   try {
     views[view].mount = null;
-    $view.innerHTML = await views[view](arg && decodeURIComponent(arg));
+    const html = await views[view](arg && decodeURIComponent(arg));
+    if (current !== navigation) return; // a newer screen was requested meanwhile
+    $view.innerHTML = html;
     views[view].mount?.(); // wire up event listeners once the HTML is in the page
   } catch (e) {
+    if (current !== navigation) return;
     console.error(e);
     $view.innerHTML = errorState(e.message);
   }
