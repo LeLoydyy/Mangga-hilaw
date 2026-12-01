@@ -152,6 +152,11 @@ export default {
 
     // harvest readiness
     'Harvest readiness': 'Kahandaan sa pag-aani',
+    'Harvest guidance unavailable': 'Walang gabay sa pag-aani',
+    'Fruit health is uncertain. Inspect the fruit before making a harvest decision.': 'Hindi tiyak ang kondisyon ng prutas. Suriin ito bago magpasya kung aanihin.',
+    'The additional model could not run. Scan again to retry.': 'Hindi gumana ang karagdagang modelo. Mag-scan muli upang subukan ulit.',
+    'Possible disease or decay. Inspect the fruit before making a harvest decision.': 'Posibleng may sakit o bulok ang prutas. Suriin ito bago magpasya kung aanihin.',
+    'The ripeness estimate is too uncertain for harvest guidance. Try a clearer photo.': 'Hindi sapat ang katiyakan sa tantiyang pagkahinog para magbigay ng gabay sa pag-aani. Subukan ang mas malinaw na larawan.',
     'Estimated time until harvest': 'Tantiyang panahon bago anihin',
     'Maturity stage: <b>{stage}</b> · skin colour {name}, {p}': 'Yugto ng gulang: <b>{stage}</b> · kulay ng balat {name}, {p}',
     'Maturity stages from unripe to ripe': 'Mga yugto ng pagkahinog mula hilaw hanggang hinog',
