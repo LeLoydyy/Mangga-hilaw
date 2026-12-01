@@ -2,7 +2,7 @@
 // Datasets page files are downloaded in the background once the app has loaded (see
 // OFFLINE_EXTRAS), and are otherwise cached the first time they are used.
 // Bump VERSION whenever files change.
-const VERSION = 'agrivision-v16';
+const VERSION = 'agrivision-v18';
 
 const SHELL = [
   './',
@@ -46,8 +46,8 @@ async function cacheExtras(client) {
   const cache = await caches.open(VERSION);
   let failed = 0;
   for (const path of OFFLINE_EXTRAS) {
-    const req = new Request(path);
-    if (await cache.match(req, { ignoreSearch: true })) continue;
+    const req = new Request(new URL(path, self.registration.scope));
+    if ((await cache.match(req, { ignoreSearch: true }))?.ok) continue;
     try {
       const res = await fetch(req);
       if (res.ok) await cache.put(req, res); else failed++;
@@ -65,7 +65,7 @@ self.addEventListener('message', (e) => {
 self.addEventListener('install', (e) => {
   // cache: 'reload' skips the browser's HTTP cache (GitHub Pages allows 10 minutes), so a new
   // version never saves an old copy of a file.
-  const fresh = SHELL.map((u) => new Request(u, { cache: 'reload' }));
+  const fresh = SHELL.map((u) => new Request(new URL(u, self.registration.scope), { cache: 'reload' }));
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
@@ -81,21 +81,24 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
 
-  // Metrics/dataset JSON: prefer fresh numbers after retraining, fall back to cache offline.
-  if (url.pathname.endsWith('.json')) {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return res; })
-        .catch(() => caches.match(e.request)),
-    );
-    return;
-  }
-
-  // Everything else (shell, models, wasm): cache first.
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
-      return res;
-    })),
-  );
+  // Keep each model, its labels and metadata on the same release. Retain the
+  // last successful dataset listing if the server is temporarily unavailable.
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const hit = e.request.mode === 'navigate'
+      ? await cache.match(new URL('index.html', self.registration.scope))
+      : await cache.match(e.request, { ignoreSearch: true });
+    const cached = hit?.ok ? hit : null;
+    const freshListing = url.pathname.endsWith('/data/datasets.json');
+    if (cached && !freshListing) return cached;
+    try {
+      const response = await fetch(e.request);
+      if (!response.ok) return cached ?? response;
+      e.waitUntil(cache.put(e.request, response.clone()).catch(() => {}));
+      return response;
+    } catch (error) {
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });

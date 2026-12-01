@@ -165,6 +165,9 @@ const SUPPLEMENTAL_TASKS = { leaf: 'leaf_binary', fruit: 'fruit_disease_expanded
 let unsubscribeProgress = null;
 
 async function mountScan(mode, live) {
+  const mountedNavigation = navigation;
+  const mountedHash = location.hash;
+  const isCurrent = () => navigation === mountedNavigation && location.hash === mountedHash;
   const busy = document.getElementById('busy');
   const busyText = document.getElementById('busyText');
   const controls = [...document.querySelectorAll('#shutter, #pick, #snap')];
@@ -180,21 +183,24 @@ async function mountScan(mode, live) {
   let ready = false;
   const status = document.getElementById('modelStatus');
   const downloading = ({ loaded, total }) => {
-    if (ready || !total) return;
+    if (!isCurrent() || ready || !total) return;
     const p = `${Math.floor((loaded / total) * 100)}%`;
     status.hidden = false;
     status.textContent = t('Downloading AI models… {p} (first time only)', { p });
     if (!busy.hidden) busyText.textContent = status.textContent;
   };
   unsubscribeProgress?.();
-  unsubscribeProgress = onDownloadProgress(downloading);
+  const stopProgress = onDownloadProgress(downloading);
+  unsubscribeProgress = stopProgress;
   const modelsReady = Promise.all(['gate', ...SCAN_TASKS[mode]].map(loadModel));
   modelsReady.then(() => {
     ready = true;
     status.hidden = true;
-    unsubscribeProgress?.();
-  }, () => {});
-  modelsReady.catch((e) => toast(t('Could not load the AI model: {msg}', { msg: e.message })));
+    stopProgress();
+  }, (e) => {
+    stopProgress();
+    if (isCurrent()) toast(t('Could not load the AI model: {msg}', { msg: e.message }));
+  });
 
   const video = document.getElementById('video');
   const showCameraProblem = (text) => {
@@ -204,6 +210,7 @@ async function mountScan(mode, live) {
   };
   if (live) {
     startCamera(video).catch((e) => {
+      if (!isCurrent()) return;
       const denied = e.name === 'NotAllowedError';
       showCameraProblem(denied
         ? t('Camera permission was denied. Allow camera access in your browser settings, or use Gallery.')
@@ -261,18 +268,20 @@ async function mountScan(mode, live) {
   }
 
   async function analyze(source, scanMode = mode, skipCheck = false) {
-    if (working) return; // ignore extra taps while a photo is being processed
+    if (working || !isCurrent()) return;
     working = true;
     const started = performance.now();
     try {
       setBusy(ready ? t('Analyzing…') : t('Getting the AI ready…'));
       await modelsReady;
+      if (!isCurrent()) return;
       setBusy(t('Analyzing…'));
       // Let the spinner and text appear before the models keep the phone busy for a moment.
       await new Promise((r) => setTimeout(r, 30));
       if (scanMode !== mode) await Promise.all(SCAN_TASKS[scanMode].map(loadModel));
       if (!skipCheck) {
         const gate = (await classify('gate', source)).preds[0];
+        if (!isCurrent()) return;
         const wrongMode = gate.label === GATE_EXPECTED[scanMode === 'leaf' ? 'fruit' : 'leaf'];
         if (gate.label !== GATE_EXPECTED[scanMode] && gate.prob >= (wrongMode ? WRONG_MODE_CUTOFF : GATE_CUTOFF)) {
           setBusy('');
@@ -284,6 +293,7 @@ async function mountScan(mode, live) {
         Promise.all(SCAN_TASKS[scanMode].map((t) => classify(t, source))),
         classify(SUPPLEMENTAL_TASKS[scanMode], source).catch(() => null),
       ]);
+      if (!isCurrent()) return;
       const [first, second, third] = primary;
       const scan = {
         mode: scanMode,
@@ -293,13 +303,14 @@ async function mountScan(mode, live) {
         image: thumbnail(source, 720),
         // Heatmap of the main result: the leaf or fruit diagnosis.
         heat: heatmapImage(source, first.cam),
-        ...(supplemental ? { supplemental: supplemental.preds } : {}),
+        supplemental: supplemental?.preds ?? null,
         ...(scanMode === 'leaf' ? { leaf: first.preds }
           : { disease: first.preds, grade: second.preds, ripeness: third.preds }),
       };
       scan.id = await saveScan(scan);
-      location.hash = `#result/${scan.id}`;
+      if (isCurrent()) location.hash = `#result/${scan.id}`;
     } catch (e) {
+      if (!isCurrent()) return;
       console.error(e);
       toast(t('Analysis failed: {msg}', { msg: e.message }));
       setBusy('');
@@ -352,7 +363,7 @@ views.result = async (id) => {
     ${info.cause ? `<p class="muted small"><b>${t('Cause:')}</b> ${esc(info.cause)}</p>` : ''}
     ${info.symptoms?.length ? `<details><summary>${t('Signs to look for')}</summary><ul class="pretty-list">${info.symptoms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`);
 
-  if (scan.ripeness) body += harvestCard(scan.ripeness);
+  if (scan.ripeness) body += harvestNotice(scan, r) || harvestCard(scan.ripeness);
 
   if (scan.disease) body += gradeCard(scan.grade);
 
@@ -366,6 +377,8 @@ views.result = async (id) => {
       ic: 'doc', peek: `${esc(label(top.label))} ${pct(top.prob)}`,
       inner: `<p class="small">${t('This additional model still needs independent field testing.')}</p>${barList(scan.supplemental, label)}`,
     });
+  } else if (scan.supplemental === null) {
+    body += glassCard(`<p>${t('The additional model could not run. Scan again to retry.')}</p>`, 'warn-card');
   }
 
   if (scan.heat) {
@@ -438,8 +451,10 @@ views.recommend = async (id) => {
   }
 
   if (scan.ripeness) {
+    const notice = harvestNotice(scan, r);
     const h = HARVEST[scan.ripeness[0].label];
-    if (h) body += glassCard(`${cardTitle(t('Harvest'), 'mango', 'mango')}<p><b>${esc(h.when)}.</b> ${esc(h.message)}</p>${levelChip(level(scan.ripeness[0].prob))}`);
+    if (notice) body += notice;
+    else if (h) body += glassCard(`${cardTitle(t('Harvest'), 'mango', 'mango')}<p><b>${esc(h.when)}.</b> ${esc(h.message)}</p>${levelChip(level(scan.ripeness[0].prob))}`);
   }
 
   if (info.sources?.length) {
@@ -500,6 +515,20 @@ const ripeName = (l) => {
   if (!r) return l;
   return r.name === r.local ? r.name : `${r.name} (${r.local})`;
 };
+
+function harvestNotice(scan, result) {
+  let message;
+  if (result.status === 'disease') {
+    message = t('Possible disease or decay. Inspect the fruit before making a harvest decision.');
+  } else if (!scan.disease || result.level === 'low') {
+    message = t('Fruit health is uncertain. Inspect the fruit before making a harvest decision.');
+  } else if (scan.ripeness[0].prob < CONFIDENT) {
+    message = t('The ripeness estimate is too uncertain for harvest guidance. Try a clearer photo.');
+  } else {
+    return '';
+  }
+  return glassCard(`${cardTitle(t('Harvest guidance unavailable'), 'warn', 'warn')}<p>${message}</p>`, 'warn-card');
+}
 
 /** Harvest readiness (paper: FR7, Table V), from the predicted maturity stage. */
 function harvestCard(preds) {
@@ -759,7 +788,7 @@ document.getElementById('langCode').textContent = LANG.code.toUpperCase();
 window.addEventListener('hashchange', route);
 route();
 
-if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+if ('serviceWorker' in navigator) {
   // The offline copy opens first, so a newly published version is downloaded in the background.
   // When it takes over, reload once so the user sees it now instead of on the next visit (not the
   // first install, and not in the middle of analysing a photo: then on the next screen change).

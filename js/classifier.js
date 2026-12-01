@@ -96,14 +96,78 @@ function resizeShortSide(src, w, h, target) {
   return c;
 }
 
-/** Same as training's eval transform: Resize(size) -> CenterCrop(size) -> Normalize(mean, std). */
-function toTensor(image, size, mean, std) {
+// Pillow widens the bilinear filter when reducing an image. Canvas implementations
+// choose their own filter, which can flip close skin-colour predictions.
+function bilinearCrop(image, w, h, size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, w, h);
+  const input = ctx.getImageData(0, 0, w, h).data;
+  const scale = size / Math.min(w, h);
+  const kernels = (length) => {
+    const resized = Math.floor(length * scale + 1e-8);
+    const margin = resized - size;
+    const offset = Math.floor(margin / 2) + (margin % 4 === 3 ? 1 : 0);
+    const step = length / resized;
+    const radius = Math.max(1, step);
+    return Array.from({ length: size }, (_, i) => {
+      const center = (i + offset + 0.5) * step;
+      const start = Math.max(0, Math.floor(center - radius + 0.5));
+      const end = Math.min(length, Math.floor(center + radius + 0.5));
+      const weights = Array.from({ length: end - start }, (_, j) =>
+        Math.max(0, 1 - Math.abs(start + j + 0.5 - center) / radius));
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      return { start, weights: weights.map((weight) => weight / total) };
+    });
+  };
+  const xs = kernels(w);
+  const ys = kernels(h);
+  const firstRow = ys[0].start;
+  const last = ys[size - 1];
+  const rows = last.start + last.weights.length - firstRow;
+  const intermediate = new Uint8Array(rows * size * 3);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < size; x++) {
+      const { start, weights } = xs[x];
+      const from = ((y + firstRow) * w + start) * 4;
+      const to = (y * size + x) * 3;
+      for (let c = 0; c < 3; c++) {
+        let value = 0;
+        for (let j = 0; j < weights.length; j++) value += input[from + j * 4 + c] * weights[j];
+        intermediate[to + c] = Math.round(value);
+      }
+    }
+  }
+  const output = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const { start, weights } = ys[y];
+    for (let x = 0; x < size; x++) {
+      const from = ((start - firstRow) * size + x) * 3;
+      const to = (y * size + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        let value = 0;
+        for (let j = 0; j < weights.length; j++) value += intermediate[from + j * size * 3 + c] * weights[j];
+        output[to + c] = Math.round(value);
+      }
+    }
+  }
+  return output;
+}
+
+function toTensor(image, size, mean, std, matchPillow) {
   const w = image.naturalWidth || image.videoWidth || image.width;
   const h = image.naturalHeight || image.videoHeight || image.height;
-  const resized = resizeShortSide(image, w, h, size);
-  const x0 = Math.floor((resized.width - size) / 2);
-  const y0 = Math.floor((resized.height - size) / 2);
-  const px = resized.getContext('2d').getImageData(x0, y0, size, size).data;
+  let px;
+  if (matchPillow) {
+    px = bilinearCrop(image, w, h, size);
+  } else {
+    const resized = resizeShortSide(image, w, h, size);
+    const x0 = Math.floor((resized.width - size) / 2);
+    const y0 = Math.floor((resized.height - size) / 2);
+    px = resized.getContext('2d').getImageData(x0, y0, size, size).data;
+  }
   const n = size * size;
   const data = new Float32Array(3 * n);
   for (let i = 0; i < n; i++) {
@@ -120,7 +184,7 @@ function toTensor(image, size, mean, std) {
  */
 export async function classify(task, image) {
   const { session, labels, metrics } = await loadModel(task);
-  const input = toTensor(image, metrics.input_size, metrics.mean, metrics.std);
+  const input = toTensor(image, metrics.input_size, metrics.mean, metrics.std, task === 'ripeness');
   const out = await session.run({ [session.inputNames[0]]: input });
   const probs = out[session.outputNames[0]].data;
   const preds = labels.map((label, i) => ({ label, prob: probs[i] })).sort((a, b) => b.prob - a.prob);
