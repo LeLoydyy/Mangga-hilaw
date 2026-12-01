@@ -7,7 +7,7 @@ The AI models run **inside the phone's browser**, so the app works offline and p
 |---|---|
 | **Leaf** | Healthy, or one of 7 problems: Anthracnose, Bacterial Canker, Cutting Weevil, Die Back, Gall Midge, Powdery Mildew, Sooty Mould. Includes cause, symptoms and recommended actions. |
 | **Fruit** | Healthy, or one of 4 diseases: **Anthracnose**, **Bacterial Canker**, **Scab**, **Stem End Rot**, with cause, symptoms and recommended actions. Ripeness stage: **Unripe (hilaw)**, **Early ripe (manibalang)**, **Partly ripe (halos hinog)**, **Ripe (hinog)**, with handling advice. Quality grade based on visible skin defects: **Extra Class** (excellent), **Class I** (good, minor marks), **Class II** (visible defects/damage). Variety is not identified (see Limitations). |
-| **Any photo** | A quick "is this a mango?" check first: if the photo clearly is not a mango leaf or fruit, or is a leaf in fruit mode (or the reverse), the app says so and offers to retake, switch mode or analyze anyway. |
+| **Any photo** | A mango check runs first. A scan proceeds only when the model gives the selected mango part its top score at 60% or higher. The app asks for a new photo when it cannot confirm a mango and offers a mode switch when it recognizes the other mango part at that threshold. |
 
 Other features: live camera or gallery upload, a confidence level on every result (High: "Anthracnose", Medium: "Likely Anthracnose", Low: "Possibly Anthracnose" with a retake button and a reminder to confirm before using chemicals),
 on-device scan history with a monitoring summary, a **Datasets** page showing sources, class counts,
@@ -196,7 +196,7 @@ The mango check is easy on its own test photos (100%), so its cutoff was chosen 
 |---|---:|---:|
 | 60% | 23-38% | 100% |
 | 75% | 11-24% | 99% |
-| **90% (used by the app)** | **2-3%** | **90%** |
+| **90% (previous app rule)** | **2-3%** | **90%** |
 
 At 90%, 96-98% of the carabao home photos pass straight through; the rest can still be analyzed with
 "Analyze anyway".
@@ -242,7 +242,7 @@ A version trained with other fruits and leaves but without the FRUIT SEG1 mangoe
 red-skinned mangoes for other fruits (9.4% of FRUIT SEG1 mangoes stopped), so it was not used. Background
 replacement (`--bg-prob 0.4`, used for the first check) lowered the non-mango catch rate and is no longer used.
 
-The "not a mango" cutoff stays at 90%. A lower cutoff would stop nearly every other fruit and leaf (98.8% and
+This earlier test used a 90% "not a mango" cutoff. A lower cutoff would stop nearly every other fruit and leaf (98.8% and
 100% at 75%), but it would also start questioning real mangoes (3.5% of the carabao home photos at 75%), and
 the one real-world mango leaf available (on a wooden table) is now only 35% "Mango leaf" against 51% "Other":
 it still passes at 90%, but leaves photographed on busy backgrounds are the weak spot. On the team's own

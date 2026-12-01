@@ -110,8 +110,8 @@ export default {
       '{p} ang katiyakan ng AI na hindi ito dahon o bunga ng mangga. Kuhanan ang isang bunga ng mangga sa payak at maliwanag na background.',
     'Analyze as fruit': 'Suriin bilang bunga',
     'Analyze as leaf': 'Suriin bilang dahon',
-    'Analyze as leaf anyway': 'Suriin pa rin bilang dahon',
-    'Analyze as fruit anyway': 'Suriin pa rin bilang bunga',
+    'Could not confirm a mango': 'Hindi matiyak kung mangga ito',
+    'Take a clear photo of one mango fruit or leaf and try again.': 'Kumuha ng malinaw na larawan ng isang bunga o dahon ng mangga at subukang muli.',
     Retake: 'Kumuha muli',
 
     // result

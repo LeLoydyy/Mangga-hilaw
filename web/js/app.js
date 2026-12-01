@@ -22,15 +22,8 @@ const CONFIDENT = 0.75;
 // So below 75% a fruit disease is only "Possibly …" (low confidence), with a retake prompt.
 const FRUIT_DISEASE_UNSURE = 0.75;
 const FRUIT_DISEASE_CONFIDENT = 0.85;
-// The "is this a mango?" check (gate model) only stops a scan when it is at least this sure. The first
-// check wrongly stopped 23-38% of real mango photos at 60% and 2-3% at 90% (see README).
-const GATE_CUTOFF = 0.9;
-// A fruit photographed in leaf mode (or the reverse) gets a nonsense answer from the wrong model, so
-// "this looks like a mango fruit/leaf" is asked from 60%. With the check retrained on real-world mangoes and
-// on other fruits and leaves, at these cutoffs no question is asked for real carabao, rotten or red mangoes
-// or unseen mango leaves, while 93% of other fruits, 96% of other leaves and 92% of everyday objects are
-// stopped (training/check_gate.py, README). 75% would stop more of them but starts questioning real mangoes.
-const WRONG_MODE_CUTOFF = 0.6;
+// Require a positive mango identification before running mango-only classifiers.
+const MANGO_ACCEPTANCE = 0.6;
 const GATE_EXPECTED = { leaf: 'Mango leaf', fruit: 'Mango fruit' };
 
 const $view = document.getElementById('view');
@@ -224,7 +217,7 @@ async function mountScan(mode, live) {
   /** Asks before analysing a photo that the gate model thinks is not what this mode expects. */
   function askAboutPhoto(source, gate) {
     const other = mode === 'leaf' ? 'fruit' : 'leaf';
-    const wrongMode = gate.label === GATE_EXPECTED[other];
+    const wrongMode = gate.label === GATE_EXPECTED[other] && gate.prob >= MANGO_ACCEPTANCE;
     const p = pct(gate.prob);
     // Whole sentences per mode (not word swaps) so each language can use its own word order.
     const text = mode === 'leaf' ? {
@@ -233,23 +226,21 @@ async function mountScan(mode, live) {
       notTitle: t("This doesn't look like a mango leaf"),
       notText: t('The AI is {p} sure this is not a mango leaf or fruit. Photograph one mango leaf on a plain, light background.', { p }),
       switchTo: t('Analyze as fruit'),
-      anyway: t('Analyze as leaf anyway'),
     } : {
       wrongTitle: t('This looks like a mango leaf'),
       wrongText: t('The AI is {p} sure this photo shows a mango leaf, but you are in fruit mode.', { p }),
       notTitle: t("This doesn't look like a mango fruit"),
       notText: t('The AI is {p} sure this is not a mango leaf or fruit. Photograph one mango fruit on a plain, light background.', { p }),
       switchTo: t('Analyze as leaf'),
-      anyway: t('Analyze as fruit anyway'),
     };
     closeNotice();
     document.body.insertAdjacentHTML('beforeend', gateNotice({
-      title: wrongMode ? text.wrongTitle : text.notTitle,
-      text: wrongMode ? text.wrongText : text.notText,
+      title: wrongMode ? text.wrongTitle : gate.label === 'Other' ? text.notTitle : t('Could not confirm a mango'),
+      text: wrongMode ? text.wrongText : gate.label === 'Other' ? text.notText
+        : t('Take a clear photo of one mango fruit or leaf and try again.'),
       buttons: [
         ...(wrongMode ? [{ id: 'switch', label: text.switchTo, primary: true }] : []),
         { id: 'retake', label: t('Retake'), primary: !wrongMode },
-        { id: 'anyway', label: text.anyway },
       ],
     }));
     const notice = document.getElementById('gateNotice');
@@ -261,13 +252,13 @@ async function mountScan(mode, live) {
       working = false;
       if (choice === 'retake') {
         if (live) startCamera(video).catch(() => {});
-      } else {
-        analyze(source, choice === 'switch' ? other : mode, true);
+      } else if (choice === 'switch' && wrongMode) {
+        analyze(source, other, gate);
       }
     });
   }
 
-  async function analyze(source, scanMode = mode, skipCheck = false) {
+  async function analyze(source, scanMode = mode, checked = null) {
     if (working || !isCurrent()) return;
     working = true;
     const started = performance.now();
@@ -278,16 +269,12 @@ async function mountScan(mode, live) {
       setBusy(t('Analyzing…'));
       // Let the spinner and text appear before the models keep the phone busy for a moment.
       await new Promise((r) => setTimeout(r, 30));
-      if (scanMode !== mode) await Promise.all(SCAN_TASKS[scanMode].map(loadModel));
-      if (!skipCheck) {
-        const gate = (await classify('gate', source)).preds[0];
-        if (!isCurrent()) return;
-        const wrongMode = gate.label === GATE_EXPECTED[scanMode === 'leaf' ? 'fruit' : 'leaf'];
-        if (gate.label !== GATE_EXPECTED[scanMode] && gate.prob >= (wrongMode ? WRONG_MODE_CUTOFF : GATE_CUTOFF)) {
-          setBusy('');
-          askAboutPhoto(source, gate);
-          return; // `working` stays true until the user picks an option
-        }
+      const gate = checked ?? (await classify('gate', source)).preds[0];
+      if (!isCurrent()) return;
+      if (gate.label !== GATE_EXPECTED[scanMode] || gate.prob < MANGO_ACCEPTANCE) {
+        setBusy('');
+        askAboutPhoto(source, gate);
+        return;
       }
       const [primary, supplemental] = await Promise.all([
         Promise.all(SCAN_TASKS[scanMode].map((t) => classify(t, source))),
